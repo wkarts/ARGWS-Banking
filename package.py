@@ -75,7 +75,7 @@ def bundle(label, patterns):
             rel = p.relative_to(base)
             if p.is_symlink() or rel.suffix not in (
                 ".exe", ".ps1", ".sh", ".nsi", ".yml",
-                ".pas", ".dfm",
+                ".pas", ".dfm", ".dcr",
                 ".dpk",
                 ".inc",
                 ".dpr",
@@ -116,6 +116,10 @@ def bundle(label, patterns):
                 f"# {name}\n\nComece com {start}. Leia docs/INSTALACAO.md para integrar ao ERP. O modo demo é local e não movimenta dinheiro. O Delphi requer validação no RAD Studio. A homologação bancária está pendente.\n",
             )
         z.writestr(name + "/SHA256SUMS", "\n".join(hashes) + "\n")
+    if label in ("", "-Delphi"):
+        with zipfile.ZipFile(target) as check:
+            resource = "delphi/ArgwsPalette.dcr"
+            assert check.read(name + "/" + resource) == (base / resource).read_bytes()
     print(target.name, len(files), target.stat().st_size)
 
 
