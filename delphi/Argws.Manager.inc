@@ -1,6 +1,7 @@
 type
   TManagedBank = class
     Client: TArgwsBanking;
+    LocalPix:TArgwsPixLocal;
     Routes: TBankNode;
     Active: Boolean;
     destructor Destroy; override;
@@ -8,6 +9,7 @@ type
 
 destructor TManagedBank.Destroy;
 begin
+  LocalPix.Free;
   Client.Free;
   Routes.Free;
   inherited;
@@ -47,7 +49,7 @@ begin
 end;
 
 procedure TArgwsBankingManager.RegisterAccount(const Id,RoutesJSON,ConfigJSON:string; Enabled:Boolean);
-var Entry:TManagedBank; I:Integer; AllowedOps:TBankNode; Op:string;
+var Entry:TManagedBank; I:Integer; AllowedOps,Local:TBankNode; Op:string;
 begin
   Check(Fits(Id,SafeID,1,64),'CONTA_INVALIDA');
   Check(IndexOfAccount(Id)<0,'CONTA_DUPLICADA',409);
@@ -63,7 +65,12 @@ begin
     Check((FMode='') or (FMode=Entry.Client.Mode),'AMBIENTES_DIFERENTES');
     Entry.Routes:=ParseBankJSON(RoutesJSON);
     Check((Entry.Routes.Kind=bkObject) and (Entry.Routes.Count>0),'ROTAS_INVALIDAS');
-    for I:=0 to Entry.Routes.Count-1 do begin
+    Local:=Entry.Client.FConfig.Path('providers.pix_local');
+    if Local<>nil then begin
+      Check((Entry.Routes.Count=1) and (Entry.Routes.Get('pix')='pix_copia_cola'),'ROTA_INVALIDA');
+      Entry.LocalPix:=TArgwsPixLocal.Create(Local.Get('pix_key'),Local.Get('merchant'),Local.Get('city'));
+    end
+    else for I:=0 to Entry.Routes.Count-1 do begin
       AllowedOps:=Entry.Client.FCatalog.Path('capacidades.channels').Find(Entry.Routes.Key(I));
       Op:=Entry.Routes.Item(I).Text;
       Check((AllowedOps<>nil) and AllowedOps.Contains(Op) and Entry.Client.SupportsOperation(Op),'ROTA_INVALIDA');
@@ -124,6 +131,15 @@ begin
   FDefaults.Values[Channel]:=Id;
 end;
 
+function TArgwsBankingManager.PixCopiaCola(ValorCentavos:Int64; const TxId,Account:string):string;
+var Entry:TManagedBank;
+begin
+  Entry:=TManagedBank(FAccounts.Objects[SelectAccount('pix',Account)]);
+  Check(Entry.LocalPix<>nil,'CONTA_PIX_LOCAL_NECESSARIA');
+  Check(FMode='live','PIX_LOCAL_REQUER_PRODUCAO');
+  Result:=Entry.LocalPix.CopiaCola(ValorCentavos,TxId);
+end;
+
 procedure TArgwsBankingManager.Pin(const Key,Target:string);
 var Hash,Old:string;
 {$IFDEF MSWINDOWS}
@@ -162,7 +178,7 @@ begin
 end;
 
 function TArgwsBankingManager.Charge(const Channel,DataJSON,Key,Account:string):string;
-var I:Integer; Entry:TManagedBank; Op,Kind,Id:string; D,R:TBankNode;
+var I:Integer; Entry:TManagedBank; Op,Kind,Id,Code:string; D,R,Info:TBankNode;
 begin
   I:=SelectAccount(Channel,Account);
   Entry:=TManagedBank(FAccounts.Objects[I]);
@@ -171,6 +187,23 @@ begin
   D:=ParseBankJSON(DataJSON);
   try
     Check(D.Kind=bkObject,'PARAMETRO_INVALIDO');
+    if Op='pix_copia_cola' then begin
+      Check((D.Count=2) and (D.Find('txid')<>nil) and (D.Find('txid').Kind=bkString)
+        and (D.Find('valor_centavos')<>nil) and (D.Find('valor_centavos').Kind=bkNumber),'PARAMETRO_INVALIDO');
+      Code:=PixCopiaCola(D.Number('valor_centavos'),D.Get('txid'),Id);
+      Pin(Key,Id+':'+Channel+':'+Op+':'+BankHash(Code));
+      R:=TBankNode.Create(bkObject);
+      try
+        R.Str('conta',Id); R.Str('meio',Channel); R.Str('operacao',Op); R.Str('ambiente','local');
+        Info:=TBankNode.Create(bkObject); R.Put('resumo',Info);
+        Info.Str('copia_cola',Code);
+        Info:=TBankNode.Create(bkObject); R.Put('dados',Info);
+        Info.Str('txid',D.Get('txid')); Info.Num('valor_centavos',D.Get('valor_centavos'));
+        Info.Str('status','AGUARDANDO_PAGAMENTO');
+        Result:=R.JSON;
+      finally R.Free; end;
+      Exit;
+    end;
     if Op='asaas_cobrar' then begin
       if Channel='pix' then Kind:='PIX'
       else if Channel='boleto' then Kind:='BOLETO'

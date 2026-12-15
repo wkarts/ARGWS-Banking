@@ -2,6 +2,8 @@
 
 Todos os exemplos começam em demonstração, sem credenciais. Configure o perfil apenas depois de conferir o fluxo desejado. Os métodos de escrita recebem uma chave de idempotência estável por pedido. Guarde-a no ERP antes do primeiro envio.
 
+Para receber por chave sem contratar uma API, siga o guia de [Pix Copia e Cola local](MULTIBANCO.md#pix-por-chave).
+
 ## PHP
 
 Requer PHP 8.1+ de 64 bits e extensões curl, json e sodium. O ZIP PHP da release contém um vendor funcional gerado por Composer. No clone, execute `composer install --working-dir=examples/php` para gerá-lo. Para consumir a tag estável direto do GitHub no seu ERP, use estes comandos.
@@ -15,7 +17,7 @@ Após a indexação no Packagist, basta o segundo comando. Rode `php examples/ph
 
 ```bash
 composer config repositories.argws-banking path packages/argws/banking
-composer require argws/banking:0.5.0
+composer require argws/banking:0.6.0
 ```
 
 ```php
@@ -48,7 +50,7 @@ O componente utiliza a RTL e o WinHTTP do Windows. O catálogo das operações j
 
 O alvo são os compiladores nativos de Delphi 7, 2005 a 2010, XE a XE8, 10 a 10.4, 11, 12 e 13. Delphi 8 era .NET e fica fora do escopo. Use Windows com PowerShell 5.1 e TLS 1.2. Os testes portáteis usam Free Pascal em modo Delphi. Valide compilador, IDE e certificado no seu Windows antes de usar em produção.
 
-1. Confira o SHA-256 do EXE com `Get-FileHash .\ARGWS-Banking-Delphi-Setup-0.5.0.exe`. O arquivo não possui assinatura Authenticode.
+1. Confira o SHA-256 do EXE com `Get-FileHash .\ARGWS-Banking-Delphi-Setup-0.6.0.exe`. O arquivo não possui assinatura Authenticode.
 2. Marque uma ou mais linhas na tela de seleção. Escolha a arquitetura da IDE. Se a instalação não aparecer, use o modo manual e selecione a pasta que contém bin e lib. Feche apenas as IDEs selecionadas antes de instalar.
 3. Por padrão, o instalador universal extrai os fontes temporariamente e usa o Delphi local para compilar. Instala os BPLs de design e execução, os DCUs, o DCP de execução e metadados em `%LOCALAPPDATA%\ARGWS\Banking\compiled`. O caminho de DCUs pode ser adicionado ao Library Path existente. Caso não exista uma configuração de biblioteca, acrescente manualmente a pasta de saída ao Search Path do projeto. As arquiteturas de destino adicionais exigem compilação própria.
 4. Para manter os fontes ou o DemoVCL.exe marque as opções correspondentes. Existe também a opção somente fontes. A atualização preserva arquivos de instalações anteriores. Se precisar de uma pasta sem os fontes antigos, salve alterações locais e desinstale a versão 0.3 antes da nova instalação.
@@ -102,7 +104,7 @@ Para sair da demonstração, passe o conteúdo JSON do perfil para `Bank.Configu
 Instale o wheel por pip. O gerenciador instala as dependências httpx e cryptography. O armazenamento sqlite3 acompanha instalações padrão do Python.
 
 ```bash
-python -m pip install dist/argws_banking-0.5.0-py3-none-any.whl
+python -m pip install dist/argws_banking-0.6.0-py3-none-any.whl
 ```
 
 ```python

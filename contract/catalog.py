@@ -91,7 +91,7 @@ payer = dict(
 due = (Day, "2030-06-10")
 page = (Nat, 1, 1)
 cursor = (Cursor, "cursor", None)
-tx = (Tx, "ARGWS00000000000000000000001")
+tx = (Tx, "VENDA00000000000000000000001")
 e2e = (E2E, "E12345678202612140000Abcdefg1234")
 refund = (Send, "Devolucao001")
 send = (Send, "Pagamento001")
@@ -230,7 +230,7 @@ add(
     inicio=(Time, "2026-01-01T00:00:00Z"),
     fim=(Time, "2026-01-02T00:00:00Z"),
     pagina=(Annotated[int, Field(ge=0)], 0, 0),
-    txid=(Tx, tx[1], None),
+    txid=(text(r"^[0-9A-Za-z]{1,35}$"), "PEDIDO123", None),
 )
 add("pix_recebido", "pix", e2eid=e2e)
 add(

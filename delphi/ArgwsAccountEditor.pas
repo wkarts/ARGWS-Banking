@@ -12,10 +12,10 @@ implementation
 uses SysUtils, Forms, Controls, StdCtrls, Graphics, Dialogs, ComCtrls, ArgwsJson, ArgwsBanking;
 
 const
-  Banks:array[0..11] of string=('asaas','bb','bradesco','caixa','cora','efi',
-    'inter','mercado_pago','pagbank','sicoob','pluggy','custom');
-  Labels:array[0..11] of string=('Asaas','Banco do Brasil','Bradesco','Caixa',
-    'Cora','Ef'#237,'Inter','Mercado Pago','PagBank','Sicoob','Pluggy','Outro PSP Pix');
+  Banks:array[0..12] of string=('asaas','bb','bradesco','caixa','cora','efi',
+    'inter','mercado_pago','pagbank','sicoob','pluggy','custom','pix_local');
+  Labels:array[0..12] of string=('Asaas','Banco do Brasil','Bradesco','Caixa',
+    'Cora','Ef'#237,'Inter','Mercado Pago','PagBank','Sicoob','Pluggy','Outro PSP Pix','Pix por chave (sem API)');
   Channels:array[0..4] of string=('pix','boleto','credito','debito','checkout');
   Methods:array[0..4] of string=('Pix','Boleto','Cart'#227'o de cr'#233'dito','Cart'#227'o de d'#233'bito','Checkout');
   Fields:array[0..11] of string=('token_env','client_env','secret_env','app_key_env',
@@ -43,7 +43,9 @@ type
     FDirty,FLoading,FSaved,FBusy:Boolean;
     FList:TListBox;
     FPages:TPageControl;
-    FInfo,FKeys,FAdvanced,FDefaults:TTabSheet;
+    FInfo,FKeys,FAdvanced,FDefaults,FPix:TTabSheet;
+    FLocalKey,FMerchant,FCity,FValue,FOrder,FCode:TEdit;
+    FGenerate,FCopy:TButton;
     FNameEdit,FId:TEdit;
     FBank,FMode,FStyle:TComboBox;
     FEnabled:TCheckBox;
@@ -52,7 +54,7 @@ type
     FRoutes,FChoice:array[0..4] of TComboBox;
     FIds,FOps:array[0..4] of TStringList;
     FSelected:array[0..4] of string;
-    FStatus,FStyleLabel,FTip:TLabel;
+    FStatus,FStyleLabel,FTip,FOverview:TLabel;
     FTest,FNew,FSave,FValidate:TButton;
     function LabelAt(P:TWinControl; X,Y,W:Integer; const S:string):TLabel;
     function Combo(P:TWinControl; X,Y,W:Integer):TComboBox;
@@ -73,6 +75,8 @@ type
     procedure PageChange(Sender:TObject);
     procedure SelectRow(Sender:TObject);
     procedure SaveClick(Sender:TObject);
+    procedure GenerateClick(Sender:TObject);
+    procedure ResetCode(Sender:TObject);
     procedure CheckClick(Sender:TObject);
     procedure Finished(Sender:TObject);
     procedure QueryClose(Sender:TObject; var CanClose:Boolean);
@@ -150,27 +154,45 @@ begin
   FLoading:=True;
   BorderStyle:=bsDialog;
   Position:=poScreenCenter;
-  Caption:='ARGWS Banking  |  Contas e cobran'#231'as';
+  Caption:='Contas e cobran'#231'as';
   Font.Name:='Segoe UI'; Font.Height:=-14; Font.Color:=$00433221;
   ClientWidth:=916; ClientHeight:=588;
   OnCloseQuery:=QueryClose;
   L:=LabelAt(Self,20,12,870,'Gerenciar contas banc'#225'rias');
   L.Height:=30; L.Font.Height:=-21; L.Font.Style:=[fsBold];
-  L:=LabelAt(Self,20,44,872,FManager.AccountPath);
-  L.Hint:=L.Caption; L.ShowHint:=True;
+  FOverview:=LabelAt(Self,20,44,872,'');
   FNew:=Button(20,78,242,'Nova conta',SelectRow);
   FList:=TListBox.Create(Self);
   FList.Parent:=Self; FList.SetBounds(20,122,242,354);
-  FList.ScrollWidth:=760; FList.ItemHeight:=24; FList.OnClick:=SelectRow;
+  FList.ItemHeight:=24; FList.OnClick:=SelectRow;
   FPages:=TPageControl.Create(Self);
   FPages.Parent:=Self; FPages.SetBounds(278,78,618,398);
   FInfo:=Page(' Cadastro '); FKeys:=Page(' Credenciais ');
+  FPix:=Page(' Pix por chave '); FPix.TabVisible:=False;
+  LabelAt(FPix,16,12,560,'Chave Pix cadastrada no banco');
+  FLocalKey:=Input(FPix,16,35,566);
+  LabelAt(FPix,16,70,280,'Nome do recebedor (at'#233' 25 caracteres)');
+  FMerchant:=Input(FPix,16,93,280);
+  LabelAt(FPix,312,70,270,'Cidade (at'#233' 15 caracteres)');
+  FCity:=Input(FPix,312,93,270);
+  L:=LabelAt(FPix,16,132,566,'Salve e habilite a conta em produ'#231#227'o para gerar um c'#243'digo real. A gera'#231#227'o '#233' local e n'#227'o confirma o pagamento.');
+  L.WordWrap:=True; L.Height:=46;
+  LabelAt(FPix,16,184,187,'Valor da venda (R$)');
+  FValue:=Input(FPix,16,207,187); FValue.OnChange:=ResetCode;
+  LabelAt(FPix,219,184,363,'Pedido (1 a 25 letras ou n'#250'meros, sem espa'#231'os)');
+  FOrder:=Input(FPix,219,207,363); FOrder.OnChange:=ResetCode;
+  LabelAt(FPix,16,244,566,'Pix Copia e Cola');
+  FCode:=Input(FPix,16,267,566); FCode.OnChange:=nil; FCode.ReadOnly:=True;
+  FGenerate:=Button(16,309,185,'Gerar Pix',GenerateClick);
+  FGenerate.Parent:=FPix;
+  FCopy:=Button(215,309,185,'Copiar c'#243'digo',GenerateClick);
+  FCopy.Parent:=FPix; FCopy.Enabled:=False;
   FAdvanced:=Page(' Conex'#227'o '); FDefaults:=Page(' Contas padr'#227'o ');
   FPages.ActivePage:=FInfo;
   LabelAt(FInfo,16,12,284,'Banco ou provedor');
   FBank:=Combo(FInfo,16,34,280);
   for I:=0 to High(Banks) do FBank.Items.Add(Labels[I]);
-  FBank.OnChange:=BankChange;
+  FBank.DropDownCount:=13; FBank.OnChange:=BankChange;
   LabelAt(FInfo,312,12,272,'Ambiente deste arquivo');
   FMode:=Combo(FInfo,312,34,270);
   FMode.Items.Add('Homologa'#231#227'o'); FMode.Items.Add('Produ'#231#227'o');
@@ -255,21 +277,27 @@ procedure TAccountEditor.Changed(Sender:TObject);
 begin
   if FLoading then Exit;
   FDirty:=True;
+  ResetCode(nil);
   Status('Altera'#231#245'es pendentes. Salve antes de selecionar outra conta.');
 end;
 
 procedure TAccountEditor.BankChange(Sender:TObject);
-var I:Integer; K:string; Token,Pix,Manual,Style:Boolean;
+var I:Integer; K:string; Token,Pix,Manual,Style,IsLocal:Boolean;
   procedure Add(N:Integer; const Op,Title:string);
   begin FOps[N].Add(Op); FRoutes[N].Items.Add(Title); end;
 begin
   K:=BankCode;
+  IsLocal:=K='pix_local';
+  FPix.TabVisible:=IsLocal;
+  FKeys.TabVisible:=not IsLocal; FAdvanced.TabVisible:=not IsLocal;
+  FTest.Visible:=not IsLocal;
   Token:=(K='asaas') or (K='mercado_pago') or (K='pagbank');
-  Pix:=not (Token or (K='cora') or (K='pluggy'));
+  Pix:=not (IsLocal or Token or (K='cora') or (K='pluggy'));
   Style:=(K='caixa') or (K='custom');
   Manual:=Style or ((Environment='sandbox') and ((K='bb') or (K='sicoob')));
   if Sender=FBank then begin
     for I:=0 to 11 do FFields[I].Clear;
+    FLocalKey.Clear; FMerchant.Clear; FCity.Clear; FValue.Clear; FOrder.Clear;
     FStyle.ItemIndex:=0;
   end;
   if (Sender=FBank) or (Sender=nil) then begin
@@ -277,6 +305,7 @@ begin
       FOps[I].Clear; FRoutes[I].Items.Clear;
       Add(I,'','N'#227'o utilizar');
     end;
+    if IsLocal then Add(0,'pix_copia_cola','Copia e Cola local');
     if Pix then begin
       Add(0,'cobrar_pix','Pix imediato');
       Add(0,'cobrar_pix_vencimento','Pix com vencimento');
@@ -296,10 +325,14 @@ begin
       FRoutes[I].ItemIndex:=0;
       FRoutes[I].Enabled:=FOps[I].Count>1;
     end;
+    if IsLocal then begin
+      FRoutes[0].ItemIndex:=1;
+      FRoutes[0].Enabled:=False;
+    end;
   end;
   FFields[0].Enabled:=Token;
-  FFields[1].Enabled:=not Token;
-  FFields[2].Enabled:=not Token and (K<>'cora') and (K<>'sicoob')
+  FFields[1].Enabled:=not (Token or IsLocal);
+  FFields[2].Enabled:=not (Token or IsLocal) and (K<>'cora') and (K<>'sicoob')
     and not (Style and (FStyle.ItemIndex=2));
   FFields[3].Enabled:=K='bb';
   FFields[4].Enabled:=Pix or (K='cora');
@@ -315,6 +348,7 @@ begin
   else if K='pagbank' then FTip.Caption:='O teste consulta a chave p'#250'blica card. Uma chave ausente tamb'#233'm pode causar falha na consulta.'
   else FTip.Caption:='O teste verifica a autentica'#231#227'o ou uma consulta de leitura. Nenhuma cobran'#231'a ser'#225' emitida.';
   Changed(Sender);
+  if IsLocal and not FLoading then Status('Preencha a chave, o nome e a cidade na aba Pix por chave. A conta n'#227'o usa credenciais banc'#225'rias.');
 end;
 
 function TAccountEditor.Row:TBankNode;
@@ -328,6 +362,11 @@ begin
     for I:=0 to 11 do
       if FFields[I].Enabled and (Trim(FFields[I].Text)<>'') then
         Settings.Str(Fields[I],Trim(FFields[I].Text));
+    if BankCode='pix_local' then begin
+      Settings.Str('pix_key',Trim(FLocalKey.Text));
+      Settings.Str('merchant',Trim(FMerchant.Text));
+      Settings.Str('city',Trim(FCity.Text));
+    end;
     if FStyle.Enabled then Settings.Str('auth_style',FStyle.Text);
     Routes:=TBankNode.Create(bkObject); Result.Put('routes',Routes);
     for I:=0 to 4 do
@@ -402,6 +441,8 @@ begin
     FMode.ItemIndex:=Ord(FBook.Get('mode')='live'); FMode.Enabled:=FOriginal='';
     FBank.Enabled:=Index<0; FId.ReadOnly:=Index>=0;
     FId.Clear; FNameEdit.Clear; FEnabled.Checked:=False;
+    FLocalKey.Clear; FMerchant.Clear; FCity.Clear; FValue.Clear; FOrder.Clear;
+    ResetCode(nil);
     FBank.ItemIndex:=0; FStyle.ItemIndex:=0;
     for I:=0 to 11 do FFields[I].Clear;
     if Index>=0 then begin
@@ -409,6 +450,11 @@ begin
       FId.Text:=R.Get('id'); FNameEdit.Text:=R.Get('name');
       FEnabled.Checked:=R.Flag('enabled');
       for I:=0 to High(Banks) do if Banks[I]=R.Get('bank') then FBank.ItemIndex:=I;
+      if BankCode='pix_local' then begin
+        FLocalKey.Text:=R.Get('settings.pix_key');
+        FMerchant.Text:=R.Get('settings.merchant');
+        FCity.Text:=R.Get('settings.city');
+      end;
       FStyle.ItemIndex:=FStyle.Items.IndexOf(R.Get('settings.auth_style','basic'));
       for I:=0 to 11 do FFields[I].Text:=R.Get('settings.'+Fields[I]);
     end;
@@ -424,7 +470,7 @@ begin
 end;
 
 procedure TAccountEditor.Reload(Index:Integer);
-var A,R,B:TBankNode; I,J:Integer; S:string; M:TArgwsBankingManager;
+var A,R,B:TBankNode; I,J,ActiveCount,W:Integer; S:string; M:TArgwsBankingManager;
 begin
   FOriginal:=FManager.ReadBook;
   if FOriginal='' then B:=ParseBankJSON('{"mode":"sandbox","accounts":[],"defaults":{}}')
@@ -439,12 +485,19 @@ begin
   end;
   FBook.Free; FBook:=B;
   A:=B.Find('accounts'); FList.Items.Clear;
+  ActiveCount:=0; FList.ScrollWidth:=0;
   for I:=0 to A.Count-1 do begin
     R:=A.Item(I);
-    if R.Flag('enabled') then S:='Ativa' else S:='Inativa';
+    if R.Flag('enabled') then begin S:='Ativa'; Inc(ActiveCount); end else S:='Inativa';
     for J:=0 to High(Banks) do if Banks[J]=R.Get('bank') then S:=S+' | '+Labels[J];
-    FList.Items.Add(S+' | '+R.Get('name')+' ['+R.Get('id')+']');
+    S:=S+' | '+R.Get('name')+' ['+R.Get('id')+']';
+    FList.Items.Add(S);
+    W:=Canvas.TextWidth(S)+12;
+    if (W>FList.ClientWidth) and (W>FList.ScrollWidth) then FList.ScrollWidth:=W;
   end;
+  if A.Count=0 then FOverview.Caption:='Cadastre a primeira conta e escolha os meios de cobran'#231'a.'
+  else FOverview.Caption:='Contas cadastradas  '+IntToStr(A.Count)+'       Ativas  '+IntToStr(ActiveCount)+
+    '       Inativas  '+IntToStr(A.Count-ActiveCount);
   if Index>=A.Count then Index:=A.Count-1;
   LoadRow(Index);
 end;
@@ -481,6 +534,12 @@ begin
     else if Pos('secret_env',Reason)>0 then Result:='Preencha a vari'#225'vel Client Secret na aba Credenciais.'
     else if Pos('app_key_env',Reason)>0 then Result:='Preencha a vari'#225'vel da chave de aplica'#231#227'o do BB.';
   end
+  else if Reason='CHAVE_PIX_INVALIDA' then Result:='Chave inv'#225'lida. Use CPF ou CNPJ sem pontua'#231#227'o, telefone com +DDI, e-mail min'#250'sculo ou chave aleat'#243'ria.'
+  else if Reason='NOME_PIX_INVALIDO' then Result:='Informe um nome de at'#233' 25 caracteres para o Pix.'
+  else if Reason='CIDADE_PIX_INVALIDA' then Result:='Informe a cidade com at'#233' 15 caracteres.'
+  else if Reason='VALOR_PIX_INVALIDO' then Result:='Informe um valor positivo em reais, por exemplo 159,90. N'#227'o use separador de milhar.'
+  else if Reason='TXID_PIX_INVALIDO' then Result:='Use de 1 a 25 letras sem acentos ou n'#250'meros no identificador do pedido.'
+  else if Reason='PIX_LOCAL_REQUER_PRODUCAO' then Result:='O c'#243'digo pode receber pagamentos reais. Use uma conta habilitada em produ'#231#227'o.'
   else if Reason='CADASTRO_INVALIDO' then Result:='Informe o identificador e o apelido da conta.'
   else if Reason='CONTA_DUPLICADA' then Result:='O identificador j'#225' existe. Escolha outro para esta conta.'
   else if Reason='CERTIFICADO_AUSENTE' then Result:='Confira o caminho do certificado na aba Credenciais.'
@@ -490,6 +549,59 @@ begin
   else if Reason='CHAVE_PIX_AUSENTE' then Result:='Informe a chave Pix na aba Credenciais.'
   else if Reason='ROTA_INVALIDA' then Result:='Meio indispon'#237'vel para este provedor ou ambiente.'
   else if Reason='CADASTRO_ALTERADO_REABRA' then Result:='O arquivo mudou em outra janela. Reabra o cadastro para atualizar.';
+end;
+
+function PixAmount(const S:string):Int64;
+var I,N:Integer; Decimal:Boolean;
+begin
+  Result:=0; N:=0; Decimal:=False;
+  for I:=1 to Length(S) do begin
+    if (S[I]>='0') and (S[I]<='9') then begin
+      Result:=Result*10+Ord(S[I])-48;
+      if Decimal then Inc(N);
+    end else if not Decimal and (I>1) and ((S[I]=',') or (S[I]='.')) then Decimal:=True
+    else raise EArgwsBanking.CreateError('VALOR_PIX_INVALIDO',422);
+    if (N>2) or (Result>999999999999) then raise EArgwsBanking.CreateError('VALOR_PIX_INVALIDO',422);
+  end;
+  if Decimal and (N=0) then raise EArgwsBanking.CreateError('VALOR_PIX_INVALIDO',422);
+  if N=0 then Result:=Result*100 else if N=1 then Result:=Result*10;
+end;
+
+procedure TAccountEditor.ResetCode(Sender:TObject);
+begin
+  if FCode<>nil then FCode.Clear;
+  if FCopy<>nil then FCopy.Enabled:=False;
+  if (Sender<>nil) and not FLoading then Status('Informe o valor e o pedido para gerar o Pix.');
+end;
+
+procedure TAccountEditor.GenerateClick(Sender:TObject);
+var M:TArgwsBankingManager;
+begin
+  if Sender=FCopy then begin
+    FCode.SelectAll; FCode.CopyToClipboard;
+    Status('C'#243'digo copiado. Aguarde a confirma'#231#227'o do cr'#233'dito antes de dar baixa.');
+    Exit;
+  end;
+  ResetCode(nil);
+  if FDirty or (FIndex<0) or not FEnabled.Checked then begin
+    Status('Habilite a conta e salve as altera'#231#245'es antes de gerar o Pix.',True);
+    Exit;
+  end;
+  if Environment<>'live' then begin Status(Explain('PIX_LOCAL_REQUER_PRODUCAO'),True); Exit; end;
+  M:=TArgwsBankingManager.Create(nil);
+  try
+    try
+      M.AccountsFile:=FManager.AccountPath;
+      M.LoadAccounts;
+      if M.ReadBook<>FOriginal then raise EArgwsBanking.CreateError('CADASTRO_ALTERADO_REABRA',409);
+      FCode.Text:=M.PixCopiaCola(PixAmount(Trim(FValue.Text)),FOrder.Text,FId.Text);
+      FCopy.Enabled:=True;
+      Status('Pix gerado localmente. Pagamento pendente de confirma'#231#227'o.');
+    except
+      on E:EArgwsBanking do Status(Explain(E.Message),True);
+      on E:Exception do Status('Falha ao ler o cadastro ou gerar o Pix.',True);
+    end;
+  finally M.Free; end;
 end;
 
 procedure TAccountEditor.SaveClick(Sender:TObject);
@@ -510,9 +622,13 @@ begin
       FDirty:=False;
     finally B.Free; end;
     Reload(Index);
-    Status('Cadastro e contas padr'#227'o salvos. A configura'#231#227'o foi aplicada ao gerenciador.');
+    if BankCode='pix_local' then begin
+      FPages.ActivePage:=FPix;
+      Status('Conta salva. Para cada venda, informe o valor e um novo identificador do pedido.');
+    end else Status('Cadastro e contas padr'#227'o salvos. A configura'#231#227'o foi aplicada ao gerenciador.');
   except
-    on E:Exception do Status(Explain(E.Message),True);
+    on E:EArgwsBanking do Status(Explain(E.Message),True);
+    on E:Exception do Status('Falha ao salvar ou reler o cadastro. Confira as permiss'#245'es e reabra a janela.',True);
   end;
 end;
 
@@ -531,6 +647,10 @@ begin
     R:=Row;
     try
       FManager.CheckAccount(R.JSON,Environment,False);
+      if BankCode='pix_local' then begin
+        Status('Formato validado. Confirme a chave e o titular no banco. Nenhuma consulta externa foi realizada.');
+        Exit;
+      end;
       if Sender=FValidate then begin
         Status('Cadastro v'#225'lido localmente. Para verificar o acesso ao provedor, use Testar conex'#227'o.');
         Exit;
@@ -555,7 +675,8 @@ begin
       {$ENDIF}
     finally R.Free; end;
   except
-    on E:Exception do begin SetBusy(False); Status(Explain(E.Message),True); end;
+    on E:EArgwsBanking do begin SetBusy(False); Status(Explain(E.Message),True); end;
+    on E:Exception do begin SetBusy(False); Status('Falha ao verificar o cadastro e a conex'#227'o.',True); end;
   end;
 end;
 
@@ -571,7 +692,13 @@ end;
 function RunAccountEditor(Manager:TComponent):Boolean;
 var Editor:TAccountEditor;
 begin
-  Editor:=TAccountEditor.CreateFor(Manager as TArgwsBankingManager);
+  try
+    Editor:=TAccountEditor.CreateFor(Manager as TArgwsBankingManager);
+  except
+    on E:EStreamError do raise Exception.Create('N'#227'o foi poss'#237'vel abrir o cadastro. Verifique as permiss'#245'es de acesso.');
+    on E:EInOutError do raise Exception.Create('N'#227'o foi poss'#237'vel ler o cadastro de contas.');
+    on E:EOSError do raise Exception.Create('N'#227'o foi poss'#237'vel acessar o cadastro de contas.');
+  end;
   try Editor.ShowModal; Result:=Editor.FSaved; finally Editor.Free; end;
 end;
 
@@ -589,6 +716,14 @@ begin
         Editor.FBank.ItemIndex:=I; Editor.BankChange(Editor.FBank);
         if Editor.BankCode<>Banks[I] then raise Exception.Create('Provedor');
       end;
+      if (Editor.BankCode<>'pix_local') or Editor.FKeys.TabVisible or Editor.FAdvanced.TabVisible
+        or not Editor.FPix.TabVisible or Editor.FTest.Visible then raise Exception.Create('Pix local');
+      Editor.FId.Text:='pix'; Editor.FNameEdit.Text:='Loja';
+      Editor.FLocalKey.Text:='loja@example.com'; Editor.FMerchant.Text:='Loja'; Editor.FCity.Text:='Salvador';
+      B:=Editor.Row;
+      try Manager.CheckAccount(B.JSON,'sandbox',False); finally B.Free; end;
+      if (PixAmount('159,90')<>15990) or (PixAmount('0,5')<>50) or (PixAmount('1')<>100) then
+        raise Exception.Create('Centavos');
       Editor.FBank.ItemIndex:=0; Editor.BankChange(Editor.FBank);
       Editor.FId.Text:='matriz'; Editor.FNameEdit.Text:='Matriz';
       Editor.FFields[0].Text:='ASAAS_TEST_TOKEN'; Editor.FEnabled.Checked:=True;

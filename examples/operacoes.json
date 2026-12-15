@@ -367,7 +367,7 @@
     "delphi": "CobrarPix",
     "escrita": true,
     "dados": {
-      "txid": "ARGWS00000000000000000000001",
+      "txid": "VENDA00000000000000000000001",
       "valor_centavos": 15990,
       "descricao": "Mensalidade escolar"
     }
@@ -377,7 +377,7 @@
     "delphi": "CobrarPixVencimento",
     "escrita": true,
     "dados": {
-      "txid": "ARGWS00000000000000000000001",
+      "txid": "VENDA00000000000000000000001",
       "valor_centavos": 15990,
       "descricao": "Mensalidade escolar",
       "vencimento": "2030-06-10",
@@ -392,7 +392,7 @@
     "delphi": "CobrancaPix",
     "escrita": false,
     "dados": {
-      "txid": "ARGWS00000000000000000000001"
+      "txid": "VENDA00000000000000000000001"
     }
   },
   "cancelar_pix": {
@@ -400,7 +400,7 @@
     "delphi": "CancelarPix",
     "escrita": true,
     "dados": {
-      "txid": "ARGWS00000000000000000000001",
+      "txid": "VENDA00000000000000000000001",
       "confirmar": true
     }
   },

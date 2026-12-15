@@ -7,6 +7,7 @@ from threading import RLock
 
 from . import Banking, CATALOG
 from .adapters import ensure
+from .pix_local import PixLocal
 
 
 class BankingManager:
@@ -39,6 +40,22 @@ class BankingManager:
             self._accounts[account] = (client, dict(routes), enabled)
             self._mode = mode
 
+    def register_pix(self, account, client: PixLocal, *, enabled=True):
+        with self._lock:
+            ensure(isinstance(account, str) and re.fullmatch("[a-zA-Z0-9_-]{1,64}", account), "CONTA_INVALIDA")
+            ensure(isinstance(client, PixLocal) and type(enabled) is bool, "CONTA_INVALIDA")
+            ensure(account not in self._accounts, "CONTA_DUPLICADA", 409)
+            ensure(self._mode in (None, "live"), "AMBIENTES_DIFERENTES")
+            ensure(self._directory is None or self._directory.is_dir(), "DIRETORIO_ROTEAMENTO")
+            self._accounts[account] = (client, {"pix": "pix_copia_cola"}, enabled)
+            self._mode = "live"
+
+    def pix_copia_cola(self, valor_centavos, txid, account=None):
+        with self._lock:
+            client = self._accounts[self._select("pix", account)][0]
+            ensure(isinstance(client, PixLocal), "CONTA_PIX_LOCAL_NECESSARIA")
+            return client.copia_cola(valor_centavos, txid)
+
     def set_enabled(self, account, enabled):
         with self._lock:
             ensure(account in self._accounts and type(enabled) is bool, "CONTA_INVALIDA")
@@ -69,7 +86,7 @@ class BankingManager:
     def _pin(self, key, target):
         ensure(re.fullmatch("[a-zA-Z0-9_-]{16,64}", key), "CHAVE_IDEMPOTENCIA_INVALIDA")
         digest = hashlib.sha256((self._mode + ":" + key).encode()).hexdigest()
-        if self._mode == "demo":
+        if self._mode == "demo" or self._directory is None:
             previous = self._pins.setdefault(digest, target)
         else:
             path = self._directory / (digest + ".route")
@@ -89,6 +106,12 @@ class BankingManager:
             client, routes, _ = self._accounts[account]
             op = routes[channel]
             data = dict(data)
+            if op == "pix_copia_cola":
+                ensure(set(data) == {"valor_centavos", "txid"})
+                code = self.pix_copia_cola(data["valor_centavos"], data["txid"], account)
+                self._pin(key, f"{account}:{channel}:{op}:" + hashlib.sha256(code.encode("ascii")).hexdigest())
+                return dict(conta=account, meio=channel, operacao=op, ambiente="local",
+                            resumo=dict(copia_cola=code), dados=dict(data, status="AGUARDANDO_PAGAMENTO"))
             if op == "asaas_cobrar":
                 method = {"pix":"PIX","boleto":"BOLETO","credito":"CREDIT_CARD"}[channel]
                 ensure(data.get("meio", method) == method, "MEIO_DIVERGENTE")
@@ -100,7 +123,8 @@ class BankingManager:
     def close(self):
         with self._lock:
             for client, _, _ in self._accounts.values():
-                client.close()
+                if not isinstance(client, PixLocal):
+                    client.close()
             self._accounts.clear()
             self._defaults.clear()
 

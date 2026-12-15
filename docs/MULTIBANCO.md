@@ -2,6 +2,80 @@
 
 Crie uma instância por empresa, conta, provedor e ambiente. Dê a cada combinação um identificador profile e um diretório exclusivos. Para mudar de banco use outra instância. Preserve a chave de cada tentativa e concilie o resultado na mesma conta. Uma resposta incerta nunca deve disparar automaticamente nova cobrança em outro provedor.
 
+## Pix por chave
+
+Quem recebe informa uma vez a chave Pix, o nome do recebedor e a cidade. Para cada pedido, a aplicação informa o valor inteiro em centavos e um identificador alfanumérico de 1 a 25 caracteres sem espaços nem pontuação. O resultado é o texto Pix Copia e Cola para compartilhar ou codificar como QR. A geração local não requer servidor, token, certificado ou consentimento de Open Finance. Não há consulta de titularidade ao DICT.
+
+### Uso no formulário
+
+1. Dê dois cliques no gerenciador ou abra **Gerenciar contas**. Em **Nova conta**, escolha **Pix por chave (sem API)**. Informe um identificador interno e um apelido. A modalidade Pix já vem selecionada.
+2. Em **Pix por chave**, preencha chave, nome e cidade. Use CPF ou CNPJ sem máscara, telefone com +DDI, e-mail em minúsculas ou chave aleatória. O nome aceita até 25 caracteres e a cidade até 15. A SDK converte acentos portugueses para caracteres simples. Use abreviações reconhecíveis quando necessário.
+3. Clique em **Validar cadastro** para verificar o formato. Confira os dados do recebedor antes de habilitar e salvar. Para gerar um código pagável pelo formulário, use um arquivo de produção. Um arquivo de homologação existente permanece em homologação. Defina outro **AccountsFile** para produção.
+4. Na aba **Pix por chave**, digite o valor em reais, por exemplo 159,90, e o pedido, por exemplo PEDIDO123. Clique em **Gerar Pix** e depois em **Copiar código**. Alterar o valor, o pedido ou a conta limpa o código anterior. A geração não registra uma cobrança no banco.
+5. Para operações pelo ERP, configure a conta padrão na aba **Contas padrão** ou passe o identificador interno explicitamente. Se o comprador digitar apenas a chave, o identificador do pedido pode não acompanhar o crédito. Oriente-o a usar o código completo.
+
+### Geração direta nas três linguagens
+
+Os exemplos usam uma chave fictícia. Um código gerado com uma chave válida pode receber dinheiro real. O identificador do pedido deve ser exclusivo no sistema do recebedor. A classe local é independente do modo de demonstração dos clientes de API.
+
+#### Delphi
+
+```pascal
+uses ArgwsBanking;
+
+function CodigoDaVenda: string;
+var P: TArgwsPixLocal;
+begin
+  P := TArgwsPixLocal.Create('loja@example.com', 'Loja Exemplo', 'Salvador');
+  try
+    Result := P.CopiaCola(15990, 'PEDIDO123');
+  finally
+    P.Free;
+  end;
+end;
+```
+
+Com o cadastro VCL carregado, basta chamar `Gestor.PixCopiaCola(15990, 'PEDIDO123')`. O terceiro argumento opcional seleciona a conta. Essa função só aceita uma conta Pix local habilitada.
+
+#### PHP
+
+```php
+use Argws\Banking\PixLocal;
+use Argws\Banking\BankingManager;
+
+$pix = new PixLocal('loja@example.com', 'Loja Exemplo', 'Salvador');
+$codigo = $pix->copiaCola(15990, 'PEDIDO123');
+
+$gestor = new BankingManager();
+$gestor->registerPix('matriz', $pix);
+$gestor->setDefault('pix', 'matriz');
+$codigo = $gestor->pixCopiaCola(15990, 'PEDIDO123');
+```
+
+#### Python
+
+```python
+from argws_banking import PixLocal, BankingManager
+
+pix = PixLocal("loja@example.com", "Loja Exemplo", "Salvador")
+codigo = pix.copia_cola(15990, "PEDIDO123")
+
+with BankingManager() as gestor:
+    gestor.register_pix("matriz", pix)
+    gestor.set_default("pix", "matriz")
+    codigo = gestor.pix_copia_cola(15990, "PEDIDO123")
+```
+
+Nos gerenciadores, a rota `pix_copia_cola` também aceita `charge` com canal `pix`, dados `{"valor_centavos":15990,"txid":"PEDIDO123"}` e chave de idempotência de 16 a 64 caracteres. O resultado contém `resumo.copia_cola` e `dados.status = AGUARDANDO_PAGAMENTO`. Em PHP e Python, contas locais podem coexistir com contas de produção. Sem diretório, as reservas de uma instância só com contas locais ficam em memória. Com um diretório, as reservas de rota persistem. A geração direta é determinística e não registra reservas.
+
+### Conferência dos recebimentos
+
+- Sem acesso autorizado, confira o lançamento na conta recebedora. Um código ou uma imagem de comprovante não comprova o crédito.
+- Com acesso à API Pix da instituição, consulte `PixRecebidos`, `pixRecebidos` ou `pix_recebidos` pelo período e pelo txid. O filtro aceita identificadores de 1 a 35 caracteres. As operações de cobrança dinâmica continuam exigindo 26 a 35. Compare o crédito efetivado, a conta, o valor e o txid. Registre o endToEndId com restrição de unicidade e trate divergências e pagamentos duplicados antes de dar baixa.
+- No Open Finance, a conta precisa ser compartilhada com uma instituição participante mediante consentimento. A integração de extrato disponível usa Pluggy e exige credenciais da aplicação. O transactionId do extrato não deve ser presumido igual ao txid do pedido. Sem referência inequívoca, encaminhe para conferência. A geração local não monitora o extrato nem executa baixa automática.
+
+Consulte o [Manual de Padrões para Iniciação do Pix](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/II_ManualdePadroesparaIniciacaodoPix.pdf), a [API Pix](https://github.com/bacen/pix-api) e o [guia de consentimento do Banco Central](https://www.bcb.gov.br/meubc/faqs/p/como-levar-seus-dados-de-um-banco-para-outro).
+
 ## Várias contas na mesma aplicação
 
 O componente TArgwsBankingManager e a classe BankingManager das SDKs PHP e Python mantêm várias contas da mesma instituição ou de instituições diferentes. Para usar uma conta isolada continue usando TArgwsBanking ou Banking. A escolha do meio resolve uma operação permitida para aquela conta. Os campos do pedido são os do método correspondente em [OPERACOES.md](OPERACOES.md).
@@ -20,10 +94,10 @@ A chamada pode informar a conta explicitamente. Se ela for omitida, vale a padr�
 
 ### Cadastro VCL no Delphi
 
-Arraste **TArgwsBankingManager** da paleta ARGWS para o formulário ou DataModule. Dê dois cliques no componente. Você também pode abrir o cadastro pelo botão **Gerenciar contas** do DemoVCL ou por `Gestor.EditAccounts` no ERP. A simulação com contas fictícias continua no menu de contexto do componente.
+Arraste **TArgwsBankingManager** da paleta ARGWS para o formulário ou DataModule. Dê dois cliques no componente. Você também pode abrir o cadastro pelo botão **Gerenciar contas** do DemoVCL ou por `Gestor.EditAccounts` no ERP. A simulação com contas fictícias continua no menu de contexto do componente. Os títulos, avisos e exemplos do aplicativo utilizam textos neutros. O formulário exibe contagens de contas sem expor o caminho do arquivo.
 
 1. Em **Nova conta**, escolha o banco e informe um identificador exclusivo e um apelido. Exemplo de duas contas Asaas com credenciais distintas na mesma empresa, `matriz` e `filial`. Banco e identificador ficam fixos após salvar. Crie outra conta se mudar a titularidade ou a instituição.
-2. Em **Cadastro**, selecione os meios contratados. Pix imediato e Pix com vencimento têm dados de entrada diferentes. Débito está disponível no PagBank mediante habilitação do provedor. O checkout do Mercado Pago é um canal próprio. Para configurar Inter com Pix e boleto, informe escopos que atendam às duas APIs ou separe os perfis.
+2. Em **Cadastro**, selecione os meios contratados. Para Pix por chave, siga a seção anterior. Pix imediato e Pix com vencimento têm dados de entrada diferentes. Débito está disponível no PagBank mediante habilitação do provedor. O checkout do Mercado Pago é um canal próprio. Para configurar Inter com Pix e boleto, informe escopos que atendam às duas APIs ou separe os perfis.
 3. Em **Credenciais**, informe nomes de variáveis de ambiente, como `ASAAS_MATRIZ_TOKEN`. Configure os valores fora do formulário, no ambiente do processo que executará a SDK. Reinicie a IDE ou a aplicação após mudar as variáveis do Windows. Quando necessário, informe a chave Pix e a referência ao certificado instalado com chave privada, como `CURRENT_USER\MY\Minha empresa`.
 4. Em **Conexão**, confira o convênio, o escopo OAuth, a conta Inter e os endereços disponíveis para o banco. Para Caixa e PSP Pix personalizado, use os endereços HTTPS oficiais do seu convênio. BB e Sicoob também precisam de URLs na homologação. Confira o destino antes de liberar o envio das credenciais.
 5. **Validar cadastro** verifica os campos e canais da conta atual sem acessar a rede. **Testar conexão** solicita confirmação e executa uma verificação em segundo plano, inclusive para uma conta inativa. Para OAuth e Pluggy, verifica a obtenção do token. Para [Asaas](https://docs.asaas.com/reference/consultar-situacao-cadastral-da-conta), consulta o estado cadastral, para [Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/resources/credentials), o usuário, e para [PagBank](https://developer.pagbank.com.br/reference/consultar-chave-publica), a chave pública card. Uma chave ausente ou falta de permissão de leitura pode impedir essa consulta. O teste não cria cobranças nem comprova a contratação de cada produto.

@@ -1,7 +1,7 @@
 object BankingDemo: TBankingDemo
   Left = 0
   Top = 0
-  Caption = 'ARGWS Banking | Laborat'#243'rio VCL'
+  Caption = 'Simulador de opera'#231#245'es banc'#225'rias'
   ClientHeight = 582
   ClientWidth = 864
   Color = 16316150
@@ -30,7 +30,7 @@ object BankingDemo: TBankingDemo
     object TitleLabel: TLabel
       Left = 22
       Top = 16
-      Caption = 'ARGWS Banking'
+      Caption = 'Simulador banc'#225'rio'
       Font.Color = clWhite
       Font.Height = -24
       Font.Name = 'Segoe UI'

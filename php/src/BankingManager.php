@@ -37,6 +37,24 @@ final class BankingManager
         $this->mode = $mode;
     }
 
+    public function registerPix(string $id, PixLocal $client, bool $enabled=true): void
+    {
+        if (!preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$id)) throw new BankingException('CONTA_INVALIDA',422);
+        if (isset($this->accounts[$id])) throw new BankingException('CONTA_DUPLICADA',409);
+        if ($this->mode!==null && $this->mode!=='live') throw new BankingException('AMBIENTES_DIFERENTES',422);
+        if ($this->directory!==null && !is_dir($this->directory)) throw new BankingException('DIRETORIO_ROTEAMENTO',422);
+        $routes=['pix'=>'pix_copia_cola'];
+        $this->accounts[$id]=compact('client','routes','enabled');
+        $this->mode='live';
+    }
+
+    public function pixCopiaCola(mixed $valorCentavos, mixed $txid, ?string $account=null): string
+    {
+        $client=$this->accounts[$this->select('pix',$account)]['client'];
+        if (!$client instanceof PixLocal) throw new BankingException('CONTA_PIX_LOCAL_NECESSARIA',422);
+        return $client->copiaCola($valorCentavos,$txid);
+    }
+
     public function setEnabled(string $id, bool $enabled): void
     {
         if (!isset($this->accounts[$id])) throw new BankingException('CONTA_INVALIDA',422);
@@ -72,7 +90,7 @@ final class BankingManager
     {
         if (!preg_match('/^[a-zA-Z0-9_-]{16,64}$/D',$key)) throw new BankingException('CHAVE_IDEMPOTENCIA_INVALIDA',422);
         $name = hash('sha256',$this->mode.':'.$key);
-        if ($this->mode==='demo') {
+        if ($this->mode==='demo' || $this->directory===null) {
             $previous = $this->pins[$name] ??= $target;
         } else {
             $path = $this->directory.DIRECTORY_SEPARATOR.$name.'.route';
@@ -92,6 +110,13 @@ final class BankingManager
         $id = $this->select($channel,$account);
         $c = $this->accounts[$id];
         $op = $c['routes'][$channel];
+        if ($op==='pix_copia_cola') {
+            if (count($data)!==2 || !isset($data['valor_centavos'],$data['txid'])) throw new BankingException('PARAMETRO_INVALIDO',422);
+            $code=$this->pixCopiaCola($data['valor_centavos'],$data['txid'],$id);
+            $this->pin($key,"$id:$channel:$op:".hash('sha256',$code));
+            return ['conta'=>$id,'meio'=>$channel,'operacao'=>$op,'ambiente'=>'local',
+                'resumo'=>['copia_cola'=>$code],'dados'=>$data+['status'=>'AGUARDANDO_PAGAMENTO']];
+        }
         if ($op==='asaas_cobrar') {
             $method = ['pix'=>'PIX','credito'=>'CREDIT_CARD','boleto'=>'BOLETO'][$channel];
             if (array_key_exists('meio',$data) && $data['meio']!==$method) throw new BankingException('MEIO_DIVERGENTE',422);

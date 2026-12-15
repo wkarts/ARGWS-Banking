@@ -29,7 +29,7 @@ begin
     end;
   end else begin
     Application.Initialize;
-    Application.Title := 'ARGWS Banking';
+    Application.Title := 'Simulador banc'#225'rio';
     Application.CreateForm(TBankingDemo, BankingDemo);
     Application.Run;
   end;

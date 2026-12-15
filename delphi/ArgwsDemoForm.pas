@@ -66,7 +66,7 @@ end;
 function ProviderName(const K:string):string;
 begin
   Result:=K;
-  if K='local' then Result:='Recursos da SDK'
+  if K='local' then Result:='Recursos locais'
   else if K='pix' then Result:='Pix multibanco'
   else if K='efi_contas' then Result:='Ef'+#237+' | Contas'
   else if K='efi_pix' then Result:='Ef'+#237+' | Pix'
