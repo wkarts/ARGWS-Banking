@@ -111,6 +111,11 @@ write("delphi/Argws.Operations.inc", "\n".join(impl) + "\n")
 write("docs/OPERACOES.md", "\n".join(docs) + "\n")
 write("docs/contrato.json", pretty(catalog))
 write("examples/operacoes.json", pretty(samples))
+vcl = ["function ExamplesJSON: string;", "begin", "  Result := '';"]
+examples = json.dumps({k: dict(v, adaptador=catalog[k]["adapter"]) for k,v in samples.items()}, ensure_ascii=True, separators=(",", ":"))
+for i in range(0,len(examples),160):
+    vcl.append("  Result := Result + '" + examples[i:i+160].replace("'", "''") + "';")
+write("delphi/Argws.Examples.inc", "\n".join(vcl + ["end;", ""]))
 
 compact = json.dumps(catalog, ensure_ascii=True, separators=(",", ":"))
 write("php/src/contract.json", compact)

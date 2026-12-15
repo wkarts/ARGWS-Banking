@@ -1,7 +1,7 @@
 {
   "name":"argws/banking",
   "type":"library",
-  "version":"0.3.0",
+  "version":"0.4.0",
   "description":"SDK multibanco para ARGWS Banking",
   "license":"proprietary",
   "authors":[{"name":"Wallace Kleiton","email":"wkarts@gmail.com"}],

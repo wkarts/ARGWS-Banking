@@ -18,8 +18,8 @@ final class Banking
         $this->transport=$transport??new CurlTransport();
         if ($config===null) {
             $config=['profile'=>'demo','mode'=>'demo','scopes'=>array_unique(array_column($this->catalog,'scope')),
-                'max_debit_cents'=>99999999,'providers'=>['pix'=>['pix_key'=>'demo@example.invalid','webhook'=>'https://example.invalid/pix'],
-                'pagbank'=>['debit_enabled'=>true],'pluggy'=>[],'efi_contas'=>[]]];
+                'max_debit_cents'=>99999999,'providers'=>['pix'=>['provider'=>'efi','pix_key'=>'demo@example.invalid','webhook'=>'https://example.invalid/pix'],
+                'pagbank'=>['debit_enabled'=>true],'pluggy'=>[],'efi_contas'=>[],'asaas'=>[],'mercado_pago'=>[],'cora'=>[],'inter_cobranca'=>[]]];
         } else {
             self::check(in_array($config['mode']??null,['sandbox','live'],true),'AMBIENTE_INVALIDO');
             self::check($config['mode']!=='live'||($config['live_confirm']??'')==='AUTORIZAR_PRODUCAO','PRODUCAO_BLOQUEADA');
@@ -34,6 +34,20 @@ final class Banking
                     self::check(!$url || str_starts_with($url,'https://'),'URL_INVALIDA');
                 }
             }
+        }
+        $rules=$this->catalog['capacidades']['providers'];
+        foreach (['pix','cora','inter_cobranca'] as $kind) {
+            if (!isset($config['providers'][$kind])) continue;
+            $c=$config['providers'][$kind];
+            $bank=$kind==='pix'?($c['provider']??''):$kind;
+            self::check(isset($rules[$bank]) && ($kind!=='pix'||!in_array($bank,['cora','inter_cobranca'],true)),'PROVEDOR_INVALIDO');
+            $spec=$rules[$bank];
+            $c=($spec[$config['mode']]??[])+array_diff_key($spec,['live'=>1,'sandbox'=>1])+$c;
+            if (!in_array($bank,['efi','custom'],true) && $config['mode']!=='demo') {
+                self::check(!empty($c['base']) && !empty($c['oauth']),'ENDPOINT_DO_CONVENIO_AUSENTE');
+                self::check(in_array($c['auth_style']??'',['client','basic','body'],true),'OAUTH_INVALIDO');
+            }
+            $config['providers'][$kind]=$c;
         }
         $this->config=$config;
     }
@@ -131,6 +145,9 @@ final class Banking
         if (!empty($c['webhook'])) $ctx['hooks']=[$c['webhook']];
         if (isset($d['finalidade'])) $ctx[$d['finalidade']]=true;
         if (isset($d['pagador'])) {
+            $cpf=strlen($d['pagador']['documento'])===11;
+            $ctx['doc_type']=$cpf?'CPF':'CNPJ';
+            $ctx['person_type']=$cpf?'FISICA':'JURIDICA';
             $a=$d['pagador']['endereco'];
             $ctx['street']=$a['rua'].', '.$a['numero'];
         }
@@ -196,6 +213,10 @@ final class Banking
     {
         $m=[];
         if ($op==='consultar_codigo') $m['comprovacao']=hash('sha256',json_encode($r,JSON_THROW_ON_ERROR));
+        foreach (['invoiceUrl'=>'url_pagamento','init_point'=>'url_pagamento','identificationField'=>'linha_digitavel','bankSlipUrl'=>'pdf'] as $field=>$target) {
+            if (!empty($r[$field])) $m[$target]=$r[$field];
+        }
+        if ($op==='asaas_qr_pix' && isset($r['payload'])) $m['copia_cola']=$r['payload'];
         if (isset($r['paymentUrl'])) $m['url_pagamento']=$r['paymentUrl'];
         if (isset($r['consentUrl'])) $m['url_consentimento']=$r['consentUrl'];
         if (isset($r['pixCopiaECola'])||isset($r['qrcode'])) $m['copia_cola']=$r['pixCopiaECola']??$r['qrcode'];

@@ -338,3 +338,68 @@ begin
   Result := CallAPI('estornar', ADados, AChave);
 end;
 
+function TArgwsBanking.AsaasCliente(const ADados, AChave: string): string;
+begin
+  Result := CallAPI('asaas_cliente', ADados, AChave);
+end;
+
+function TArgwsBanking.AsaasCobrar(const ADados, AChave: string): string;
+begin
+  Result := CallAPI('asaas_cobrar', ADados, AChave);
+end;
+
+function TArgwsBanking.AsaasCobranca(const ADados: string): string;
+begin
+  Result := CallAPI('asaas_cobranca', ADados, '');
+end;
+
+function TArgwsBanking.AsaasQrPix(const ADados: string): string;
+begin
+  Result := CallAPI('asaas_qr_pix', ADados, '');
+end;
+
+function TArgwsBanking.AsaasLinhaDigitavel(const ADados: string): string;
+begin
+  Result := CallAPI('asaas_linha_digitavel', ADados, '');
+end;
+
+function TArgwsBanking.AsaasCancelar(const ADados, AChave: string): string;
+begin
+  Result := CallAPI('asaas_cancelar', ADados, AChave);
+end;
+
+function TArgwsBanking.MercadoPagoCheckout(const ADados, AChave: string): string;
+begin
+  Result := CallAPI('mercado_pago_checkout', ADados, AChave);
+end;
+
+function TArgwsBanking.MercadoPagoPreferencia(const ADados: string): string;
+begin
+  Result := CallAPI('mercado_pago_preferencia', ADados, '');
+end;
+
+function TArgwsBanking.MercadoPagoPagamento(const ADados: string): string;
+begin
+  Result := CallAPI('mercado_pago_pagamento', ADados, '');
+end;
+
+function TArgwsBanking.CoraBoleto(const ADados, AChave: string): string;
+begin
+  Result := CallAPI('cora_boleto', ADados, AChave);
+end;
+
+function TArgwsBanking.CoraConsultar(const ADados: string): string;
+begin
+  Result := CallAPI('cora_consultar', ADados, '');
+end;
+
+function TArgwsBanking.InterBoleto(const ADados, AChave: string): string;
+begin
+  Result := CallAPI('inter_boleto', ADados, AChave);
+end;
+
+function TArgwsBanking.InterConsultar(const ADados: string): string;
+begin
+  Result := CallAPI('inter_consultar', ADados, '');
+end;
+

@@ -11,6 +11,18 @@ def simulate(op, d, req, key):
         or d.get("envio_id")
         or "demo-" + sha256((key or op).encode()).hexdigest()[:12]
     )
+    if op in ("asaas_cobrar","asaas_cobranca"):
+        return dict(id=i, invoiceUrl="https://example.invalid/asaas/@demoid", status="PENDING")
+    if op == "asaas_qr_pix":
+        return dict(payload="SIMULADO-SEM-VALOR")
+    if op == "asaas_linha_digitavel":
+        return dict(identificationField="SIMULADO-SEM-VALOR")
+    if op in ("mercado_pago_checkout","mercado_pago_preferencia"):
+        return dict(id=i, init_point="https://example.invalid/mercadopago/@demoid")
+    if op in ("inter_boleto","inter_consultar"):
+        return dict(codigoSolicitacao=i)
+    if op in ("cora_boleto","cora_consultar"):
+        return dict(id=i,status="OPEN")
     if op == "bancos":
         return {
             "results": [

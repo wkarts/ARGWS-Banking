@@ -52,9 +52,9 @@ class Native(unittest.TestCase):
             max_debit_cents=200000,
             providers=dict(
                 pluggy={},
-                pix=dict(pix_key="test@example.invalid", webhook="https://example.invalid/h"),
+                pix=dict(provider="efi", pix_key="test@example.invalid", webhook="https://example.invalid/h"),
                 pagbank=dict(debit_enabled=True),
-                efi_contas={},
+                efi_contas={}, asaas={}, mercado_pago={}, cora={}, inter_cobranca={},
             ),
         )
         env = patch.dict(os.environ, {"BANK_TEST_KEY": Fernet.generate_key().decode()})
@@ -62,14 +62,14 @@ class Native(unittest.TestCase):
         self.addCleanup(env.stop)
         Recording.calls = []
 
-    def test_python_demo_68(self):
+    def test_python_demo_catalog(self):
         with patch("socket.socket.connect", side_effect=AssertionError("rede em demo")), Banking() as b:
             exercise(b)
-            self.assertEqual(len(b.capacidades()["dados"]["operacoes"]), 68)
+            self.assertEqual(len(b.capacidades()["dados"]["operacoes"]), len(SAMPLES))
             self.assertTrue(list(b.transacoes("abc")))
 
     @unittest.skipUnless(PHP, "Defina PHP_BIN")
-    def test_php_demo_68(self):
+    def test_php_demo_catalog(self):
         subprocess.run([PHP, "-d", "disable_functions=curl_exec", ROOT / "tests/sdk.php"], check=True)
 
     @unittest.skipUnless(PHP, "Defina PHP_BIN")

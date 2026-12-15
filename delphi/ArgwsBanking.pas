@@ -11,11 +11,19 @@ type
     constructor CreateError(const ACode: string; AStatus: Integer);
     property Status: Integer read FStatus;
   end;
+  TArgwsOperationEvent = procedure(Sender: TObject; const Operation: string) of object;
+  TArgwsErrorEvent = procedure(Sender: TObject; const Operation, ErrorText: string; Status: Integer) of object;
+
   TArgwsBanking = class(TComponent)
   private
     FConfig, FCatalog: TBankNode;
     FCache: TStringList;
     FTimeout: Integer;
+    FBeforeExecute, FAfterExecute: TArgwsOperationEvent;
+    FOnError: TArgwsErrorEvent;
+    function Perform(const Op,DataJSON,AKey: string): string;
+    function GetMode: string;
+    function GetProvider: string;
     function Allowed(const Op: string): Boolean;
     function CallAPI(const Op,DataJSON,AKey: string): string;
   protected
@@ -25,9 +33,35 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure Configure(const ConfigJSON: string);
+    function Execute(const Operation, DataJSON: string; const Key: string = ''): string;
+    function SupportsOperation(const Operation: string): Boolean;
+    property Mode: string read GetMode;
+    property PixProvider: string read GetProvider;
     {$I Argws.Methods.inc}
   published
+    property OnBeforeExecute: TArgwsOperationEvent read FBeforeExecute write FBeforeExecute;
+    property OnAfterExecute: TArgwsOperationEvent read FAfterExecute write FAfterExecute;
+    property OnError: TArgwsErrorEvent read FOnError write FOnError;
     property Timeout: Integer read FTimeout write FTimeout default 30000;
+  end;
+
+  TArgwsBankingManager = class(TComponent)
+  private
+    FAccounts, FDefaults, FPins: TStringList;
+    FMode, FDirectory: string;
+    function IndexOfAccount(const Id:string):Integer;
+    function SelectAccount(const Channel, Id:string):Integer;
+    procedure Pin(const Key, Target:string);
+    procedure SetDirectory(const Value:string);
+  public
+    constructor Create(AOwner:TComponent); override;
+    destructor Destroy; override;
+    procedure RegisterAccount(const Id,RoutesJSON:string; const ConfigJSON:string=''; Enabled:Boolean=True);
+    procedure SetEnabled(const Id:string; Enabled:Boolean);
+    procedure SetDefault(const Channel,Id:string);
+    function Accounts:string;
+    function Charge(const Channel,DataJSON,Key:string; const Account:string=''):string;
+    property RouteDirectory:string read FDirectory write SetDirectory;
   end;
 
 implementation
@@ -182,6 +216,11 @@ begin
     A:=TBankNode.Create(bkArray); X.Put('hooks',A); A.Str('',C.Get('webhook'));
   end;
   X.Str('street',D.Get('pagador.endereco.rua')+', '+D.Get('pagador.endereco.numero'));
+  if Length(D.Get('pagador.documento'))=11 then begin
+    X.Str('doc_type','CPF'); X.Str('person_type','FISICA');
+  end else begin
+    X.Str('doc_type','CNPJ'); X.Str('person_type','JURIDICA');
+  end;
   Doc:=D.Get('devedor.documento');
   if Doc<>'' then begin
     R:=TBankNode.Create(bkObject); X.Put('debtor',R); R.Str('nome',D.Get('devedor.nome'));
@@ -246,9 +285,12 @@ begin
   Result:=TBankNode.Create(bkObject);
   try
     if Op='consultar_codigo' then Result.Str('comprovacao',BankHash(Data.JSON));
-    if Data.Get('paymentUrl')<>'' then Result.Str('url_pagamento',Data.Get('paymentUrl'));
+    S:=Data.Get('invoiceUrl',Data.Get('init_point',Data.Get('paymentUrl')));
+    if S<>'' then Result.Str('url_pagamento',S);
+    if Data.Get('identificationField')<>'' then Result.Str('linha_digitavel',Data.Get('identificationField'));
+    if Data.Get('bankSlipUrl')<>'' then Result.Str('pdf',Data.Get('bankSlipUrl'));
     if Data.Get('consentUrl')<>'' then Result.Str('url_consentimento',Data.Get('consentUrl'));
-    S:=Data.Get('pixCopiaECola',Data.Get('qrcode')); if S<>'' then Result.Str('copia_cola',S);
+    if Op='asaas_qr_pix' then S:=Data.Get('payload') else S:=Data.Get('pixCopiaECola',Data.Get('qrcode')); if S<>'' then Result.Str('copia_cola',S);
     A:=Data.Find('links');
     if (A<>nil) and OneOf(Op,['checkout','link_boleto','cobrar_credito','cobrar_debito','consultar_checkout']) then
       for I:=0 to A.Count-1 do if A.Item(I).Get('rel')='PAY' then
@@ -274,13 +316,14 @@ begin
 end;
 
 function HTTP(const Verb, URL, Cert, Header, Token, Payload, Key: string;
-  IsForm: Boolean; Timeout: Integer): TBankNode;
+  IsForm: Boolean; Timeout: Integer; const ExtraHeader: string=''; const ExtraValue: string='';
+  const KeyName: string='x-idempotency-key'): TBankNode;
 var Req: OleVariant; Response: string; Status: Integer; HR: HRESULT;
 begin
   Check(StartsText('https://',URL) and (Timeout>0),'TRANSPORTE_INVALIDO');
   Check((Pos(#13,Token)=0) and (Pos(#10,Token)=0),'TOKEN_INVALIDO');
   HR := CoInitializeEx(nil,COINIT_APARTMENTTHREADED);
-  Check((HR=S_OK) or (HR=S_FALSE) or (HR=RPC_E_CHANGED_MODE),'COM_INDISPONIVEL');
+  Check((HR=S_OK) or (HR=S_FALSE) or (HR=HRESULT(-2147417850)),'COM_INDISPONIVEL');
   try
     try
       Req := CreateOleObject('WinHttp.WinHttpRequest.5.1');
@@ -291,7 +334,11 @@ begin
       Req.Option[9] := 2048;  // TLS 1.2
       if Cert<>'' then Req.SetClientCertificate(Cert);
       if Header<>'' then Req.SetRequestHeader(Header,Token);
-      if Key<>'' then Req.SetRequestHeader('x-idempotency-key',Key);
+      if ExtraHeader<>'' then begin
+        Check((Pos(#13,ExtraValue)=0) and (Pos(#10,ExtraValue)=0),'HEADER_INVALIDO');
+        Req.SetRequestHeader(ExtraHeader,ExtraValue);
+      end;
+      if Key<>'' then Req.SetRequestHeader(KeyName,Key);
       if Payload<>'' then
       begin
         if IsForm then Req.SetRequestHeader('Content-Type','application/x-www-form-urlencoded')
@@ -317,16 +364,32 @@ end;
 
 function TArgwsBanking.SendDirect(const Provider, Verb, Path, Query, Payload, AKey: string;
   C: TBankNode): TBankNode;
-var Test: Boolean; Base,Auth,Cert,Body,Token,Scope,ClientId,ClientSecret: string; R,Args: TBankNode;
+var Test: Boolean; Base,Auth,Cert,Body,Token,Scope,ClientId,ClientSecret: string;
+    Bank,Style,H,V,QS,KeyName:string; R,Args: TBankNode;
 begin
   Test := FConfig.Get('mode')='sandbox';
+  if Provider='asaas' then begin
+    if Test then Base:='https://api-sandbox.asaas.com/v3' else Base:='https://api.asaas.com/v3';
+    Result:=HTTP(Verb,Base+Path+Query,'','access_token',Secret(C,'token_env'),Payload,'',False,FTimeout,'User-Agent','ARGWS-Banking');
+    Exit;
+  end;
+  if Provider='mercado_pago' then begin
+    Token:=Secret(C,'token_env');
+    Check(not Test or (Copy(Token,1,5)='TEST-'),'TOKEN_DE_TESTE_OBRIGATORIO');
+    Result:=HTTP(Verb,'https://api.mercadopago.com'+Path+Query,'','Authorization','Bearer '+Token,Payload,'',False,FTimeout);
+    Exit;
+  end;
   if Provider='pagbank' then
   begin
     if Test then Base := 'https://sandbox.api.pagseguro.com' else Base := 'https://api.pagseguro.com';
     Result := HTTP(Verb,Base+Path+Query,'','Authorization','Bearer '+Secret(C,'token_env'),Payload,AKey,False,FTimeout); Exit;
   end;
   ClientId := Secret(C,'client_env');
-  ClientSecret := Secret(C,'secret_env');
+  Style:=C.Get('auth_style','basic');
+  if Provider='pluggy' then Style:='basic';
+  if Style<>'client' then ClientSecret:=Secret(C,'secret_env');
+  Bank:=Provider;
+  if Provider='pix' then Bank:=C.Get('provider');
   if Provider='pluggy' then
   begin
     Base := 'https://api.pluggy.ai';
@@ -347,9 +410,10 @@ begin
     Base := 'https://pagarcontas.api.efipay.com.br';
     Auth := Base+'/v1/oauth/token';
   end
-  else if (Provider='pix') and (C.Get('provider')='custom') then
+  else if OneOf(Provider,['pix','cora','inter_cobranca']) and (Bank<>'efi') then
   begin
-    Base := ExcludeTrailingPathDelimiter(C.Get('base'));
+    Base:=C.Get('base');
+    if Copy(Base,Length(Base),1)='/' then Delete(Base,Length(Base),1);
     Auth := C.Get('oauth');
     Check(StartsText('https://',Base) and StartsText('https://',Auth),'URL_INVALIDA');
   end
@@ -364,22 +428,37 @@ begin
   if C.Flag('form') then
   begin
     Body := 'grant_type=client_credentials';
-    if Scope<>'' then Body := Body+'&scope='+BankEscape(Scope);
+    if OneOf(Style,['client','body']) then Body:=Body+'&client_id='+BankEscape(ClientId);
+    if Style='body' then Body:=Body+'&client_secret='+BankEscape(ClientSecret);
+    if Scope<>'' then Body:= Body+'&scope='+BankEscape(Scope);
   end
   else
   begin
     Args := TBankNode.Create(bkObject);
     try
       Args.Str('grant_type','client_credentials');
+      if OneOf(Style,['client','body']) then Args.Str('client_id',ClientId);
+      if Style='body' then Args.Str('client_secret',ClientSecret);
       if Scope<>'' then Args.Str('scope',Scope);
       Body := Args.JSON;
     finally Args.Free; end;
   end;
-  Token := BankBase64(ClientId+':'+ClientSecret);
-  R := HTTP('POST',Auth,Cert,'Authorization','Basic '+Token,Body,'',C.Flag('form'),FTimeout);
+  H:=''; V:='';
+  if Style='basic' then begin H:='Authorization'; V:='Basic '+BankBase64(ClientId+':'+ClientSecret); end;
+  R := HTTP('POST',Auth,Cert,H,V,Body,'',C.Flag('form'),FTimeout);
   try Token := R.Get('access_token'); finally R.Free; end;
   Check(Token<>'','TOKEN_INVALIDO');
-  Result := HTTP(Verb,Base+Path+Query,Cert,'Authorization','Bearer '+Token,Payload,'',False,FTimeout);
+  H:=''; V:=''; QS:=Query; KeyName:='';
+  if Bank='bb' then begin
+    if QS='' then QS:='?' else QS:=QS+'&';
+    QS:=QS+'gw-dev-app-key='+BankEscape(Secret(C,'app_key_env'));
+  end;
+  if Bank='sicoob' then begin H:='client_id'; V:=ClientId; end;
+  if OneOf(Bank,['inter','inter_cobranca']) and (C.Get('account')<>'') then begin
+    H:='x-conta-corrente'; V:=C.Get('account');
+  end;
+  if Bank='cora' then KeyName:=AKey;
+  Result := HTTP(Verb,Base+Path+QS,Cert,'Authorization','Bearer '+Token,Payload,KeyName,False,FTimeout,H,V,'Idempotency-Key');
 end;
 
 procedure Reserve(const FileName:string);
@@ -405,12 +484,41 @@ begin
   FCache:=TStringList.Create;
   FConfig:=ParseBankJSON('{"mode":"demo","profile":"demo","max_debit_cents":99999999,'+
     '"scopes":["ler","conectar","gerir","debitar","cobrar","iniciar"],"providers":{"pluggy":{},'+
-    '"pix":{"pix_key":"demo@example.invalid","webhook":"https://example.invalid/pix"},'+
+    '"asaas":{},"cora":{},"inter_cobranca":{},"mercado_pago":{},"pix":{"provider":"efi","pix_key":"demo@example.invalid","webhook":"https://example.invalid/pix"},'+
     '"efi_contas":{},"pagbank":{"debit_enabled":true}}}');
 end;
 
 destructor TArgwsBanking.Destroy;
 begin FCache.Free; FConfig.Free; FCatalog.Free; inherited; end;
+
+procedure ApplyBank(Catalog,Providers:TBankNode; const Kind,Mode:string);
+var C,Rule,Defaults:TBankNode; Bank:string;
+  procedure Apply(N:TBankNode; const Field:string);
+  var T:TBankNode;
+  begin
+    if (N=nil) or (N.Find(Field)=nil) then Exit;
+    T:=C.Find(Field);
+    if T=nil then C.Put(Field,N.Find(Field).Dup)
+    else begin T.Kind:=N.Find(Field).Kind; T.Text:=N.Get(Field); end;
+  end;
+begin
+  C:=Providers.Find(Kind);
+  if C=nil then Exit;
+  Bank:=Kind;
+  if Kind='pix' then begin
+    Bank:=C.Get('provider');
+    Check(not OneOf(Bank,['inter_cobranca','cora']),'PROVEDOR_INVALIDO');
+  end;
+  Rule:=Catalog.Path('capacidades.providers').Find(Bank);
+  Check((Rule<>nil) and (C.Kind=bkObject),'PROVEDOR_INVALIDO');
+  Apply(Rule,'form'); Apply(Rule,'auth_style');
+  Defaults:=Rule.Find(Mode);
+  Apply(Defaults,'base'); Apply(Defaults,'oauth');
+  if not OneOf(Bank,['efi','custom']) then begin
+    Check((C.Get('base')<>'') and (C.Get('oauth')<>''),'ENDPOINT_DO_CONVENIO_AUSENTE');
+    Check(OneOf(C.Get('auth_style'),['basic','client','body']),'OAUTH_INVALIDO');
+  end;
+end;
 
 procedure TArgwsBanking.Configure(const ConfigJSON:string);
 const Fields:array[0..3] of string=('redirect','webhook','callbacks.success','callbacks.error');
@@ -427,6 +535,9 @@ begin
     for I:=0 to P.Count-1 do for J:=0 to 3 do begin
       S:=P.Item(I).Get(Fields[J]); Check((S='') or StartsText('https://',S),'URL_INVALIDA');
     end;
+    ApplyBank(FCatalog,P,'pix',C.Get('mode'));
+    ApplyBank(FCatalog,P,'cora',C.Get('mode'));
+    ApplyBank(FCatalog,P,'inter_cobranca',C.Get('mode'));
     FCache.Clear; FConfig.Free; FConfig:=C; C:=nil;
   finally C.Free; end;
 end;
@@ -445,19 +556,48 @@ begin
     and ((K<>'efi_pix') or (C.Get('provider','efi')='efi'));
 end;
 
+function TArgwsBanking.GetMode:string;
+begin Result:=FConfig.Get('mode'); end;
+
+function TArgwsBanking.GetProvider:string;
+begin Result:=FConfig.Get('providers.pix.provider'); end;
+
+function TArgwsBanking.SupportsOperation(const Operation:string):Boolean;
+begin Result:=Allowed(Operation); end;
+
+function TArgwsBanking.Execute(const Operation,DataJSON,Key:string):string;
+begin Result:=CallAPI(Operation,DataJSON,Key); end;
+
 function TArgwsBanking.CallAPI(const Op,DataJSON,AKey:string):string;
+begin
+  try
+    if Assigned(FBeforeExecute) then FBeforeExecute(Self,Op);
+    Result:=Perform(Op,DataJSON,AKey);
+  except
+    on E:Exception do begin
+      if Assigned(FOnError) then begin
+        if E is EArgwsBanking then FOnError(Self,Op,E.Message,EArgwsBanking(E).Status)
+        else FOnError(Self,Op,E.Message,0);
+      end;
+      raise;
+    end;
+  end;
+  if Assigned(FAfterExecute) then FAfterExecute(Self,Op);
+end;
+
+function TArgwsBanking.Perform(const Op,DataJSON,AKey:string):string;
 var S,D,C,X,Q,Resp,Data,A,Prev,Payload:TBankNode;
-  K,Mode,Profile,Path,Body,KeyHash,Signature,Saved,QS:string;
+  K,EnvMode,Profile,Path,Body,KeyHash,Signature,Saved,QS:string;
   I:Integer; Mutation,Found:Boolean;
 begin
   Check(Allowed(Op),'OPERACAO_NAO_HABILITADA',403);
-  S:=FCatalog.Find(Op); K:=S.Get('adapter'); Mode:=FConfig.Get('mode'); Profile:=FConfig.Get('profile');
+  S:=FCatalog.Find(Op); K:=S.Get('adapter'); EnvMode:=FConfig.Get('mode'); Profile:=FConfig.Get('profile');
   Mutation:=S.Get('scope')<>'ler';
   D:=ParseBankJSON(DataJSON);
   X:=TBankNode.Create(bkObject); Resp:=TBankNode.Create(bkObject); Payload:=nil; Q:=nil;
   try
     Validate(S.Find('input'),D);
-    Resp.Str('perfil',Profile); Resp.Str('ambiente',Mode); Resp.Str('operacao',Op);
+    Resp.Str('perfil',Profile); Resp.Str('ambiente',EnvMode); Resp.Str('operacao',Op);
     Resp.Str('adaptador',K); Resp.Bool('repetida',False);
     if K='local' then begin
       Data:=TBankNode.Create(bkObject); Resp.Put('dados',Data);
@@ -468,7 +608,7 @@ begin
     end;
     C:=FConfig.Path('providers.'+IfThen(K='efi_pix','pix',K));
     if S.Get('scope')='debitar' then Check(D.Number('valor_centavos')<=FConfig.Number('max_debit_cents'),'LIMITE_DEBITO',403);
-    Context(Op,AKey,Mode,S,D,C,X);
+    Context(Op,AKey,EnvMode,S,D,C,X);
     Path:=S.Get('path');
     for I:=0 to D.Count-1 do Path:=StringReplace(Path,'{'+D.Key(I)+'}',BankEscape(D.Item(I).Text),[rfReplaceAll]);
     Path:=StringReplace(Path,'{pixkey}',BankEscape(C.Get('pix_key')),[rfReplaceAll]);
@@ -477,7 +617,7 @@ begin
     Payload:=Expand(S.Find('body'),D,X); if Payload<>nil then Body:=Payload.JSON;
     if Mutation then begin
       Check(Fits(AKey,SafeID,16,64),'CHAVE_IDEMPOTENCIA_INVALIDA');
-      KeyHash:=BankHash(Mode+':'+Profile+':'+AKey);
+      KeyHash:=BankHash(EnvMode+':'+Profile+':'+AKey);
       Signature:=BankHash(Op+':'+D.JSON); Saved:=FCache.Values[KeyHash];
       if Saved<>'' then begin
         Check(Copy(Saved,1,64)=Signature,'CHAVE_REUTILIZADA',409);
@@ -485,9 +625,9 @@ begin
         try Prev.Find('repetida').Text:='true'; Result:=Prev.JSON; finally Prev.Free; end;
         Exit;
       end;
-      if Mode<>'demo' then Reserve(IncludeTrailingPathDelimiter(FConfig.Get('directory'))+KeyHash+'.argws');
+      if EnvMode<>'demo' then Reserve(IncludeTrailingPathDelimiter(FConfig.Get('directory'))+KeyHash+'.argws');
     end;
-    if (Op='iniciar_pagamento') and (Mode='live') then begin
+    if (Op='iniciar_pagamento') and (EnvMode='live') then begin
       Prev:=SendDirect(K,'GET','/connectors','?sandbox=false&supportsPaymentInitiation=true','','',C);
       try
         Found:=False; A:=Prev.Find('results');
@@ -498,14 +638,14 @@ begin
       finally Prev.Free; end;
     end;
     if Op='pagar_boleto' then begin
-      if Mode='demo' then Prev:=Expand(FCatalog.Path('consultar_codigo.demo'),D,X)
+      if EnvMode='demo' then Prev:=Expand(FCatalog.Path('consultar_codigo.demo'),D,X)
       else Prev:=SendDirect(K,'GET',Path,'','','',C);
       try
         Check((BankHash(Prev.JSON)=D.Get('comprovacao')) and (Prev.Number('valores.final')=D.Number('valor_centavos')),
               'REVISE_BOLETO_E_VALOR',409);
       finally Prev.Free; end;
     end;
-    if Mode='demo' then Data:=Expand(S.Find('demo'),D,X)
+    if EnvMode='demo' then Data:=Expand(S.Find('demo'),D,X)
     else Data:=SendDirect(K,S.Get('method'),Path,QS,Body,AKey,C);
     Resp.Put('dados',Data); Resp.Put('resumo',Summary(Op,Data));
     Result:=Resp.JSON;
@@ -517,4 +657,5 @@ begin
 end;
 
 {$I Argws.Operations.inc}
+{$I Argws.Manager.inc}
 end.

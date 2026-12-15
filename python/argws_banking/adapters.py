@@ -53,6 +53,11 @@ def normalize(op, result):
     meta = {}
     if not isinstance(result, dict):
         return meta
+    for field, target in (("invoiceUrl","url_pagamento"),("init_point","url_pagamento"),("identificationField","linha_digitavel"),("bankSlipUrl","pdf")):
+        if result.get(field):
+            meta[target] = result[field]
+    if op == "asaas_qr_pix" and result.get("payload"):
+        meta["copia_cola"] = result["payload"]
     if op == "consultar_codigo":
         meta["comprovacao"] = proof(result)
     if result.get("paymentUrl"):
@@ -168,6 +173,8 @@ def prepare(name, s, d, c):
     if "finalidade" in d:
         ctx[d["finalidade"]] = True
     if "pagador" in d:
+        cpf = len(d["pagador"]["documento"]) == 11
+        ctx.update(doc_type="CPF" if cpf else "CNPJ", person_type="FISICA" if cpf else "JURIDICA")
         a = d["pagador"]["endereco"]
         ctx["street"] = a["rua"] + ", " + a["numero"]
     if "devedor" in d:

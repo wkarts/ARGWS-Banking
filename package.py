@@ -27,9 +27,10 @@ with zipfile.ZipFile(base / wheel) as w:
 common = [
     "docs/OPERACOES.md",
     "docs/CONFIGURACAO.md",
+    "docs/MULTIBANCO.md",
     "docs/JORNADAS.md",
     "docs/INSTALACAO.md",
-    "examples/operacoes.json",
+    "examples/operacoes.json", "examples/accounts.demo.json",
     "examples/profile.example.json",
     "examples/connect.js",
 ]
@@ -37,25 +38,25 @@ php = [
     "php/composer.json",
     "php/src/*",
     "examples/php/vendor/**/*",
-    "examples/php/demo.php",
+    "examples/php/demo.php", "examples/php/contas.php",
     "examples/php/composer.*",
     "examples/BankingServiceProvider.php",
     "tests/sdk.php",
 ]
 installer = f"dist/ARGWS-Banking-Delphi-Setup-{version}.exe"
 assert (base / installer).read_bytes()[:2] == b"MZ"
-pas = ["delphi/*", "installer/*", installer]
+pas = ["delphi/*", "installer/*.ps1", "installer/*.nsi", installer]
 full = [
     "README.md",
     ".gitignore", ".gitattributes", "VERSION", "composer.json", "Dockerfile",
     ".github/workflows/*.yml", ".github/releases/*", "scripts/*",
-    "contract/*.py",
+    "contract/*.py", "contract/*.json",
     "generate.py",
     "package.py",
     "requirements-dev.txt",
     "python/argws_banking/*",
     "python/pyproject.toml",
-    "examples/demo.py",
+    "examples/demo.py", "examples/contas.py",
     "tests/*",
     "docs/*",
     wheel,
@@ -74,7 +75,7 @@ def bundle(label, patterns):
             rel = p.relative_to(base)
             if p.is_symlink() or rel.suffix not in (
                 ".exe", ".ps1", ".sh", ".nsi", ".yml",
-                ".pas",
+                ".pas", ".dfm",
                 ".dpk",
                 ".inc",
                 ".dpr",
@@ -95,7 +96,7 @@ def bundle(label, patterns):
             if rel.suffix == "" and p.name not in ("LICENSE", ".gitignore", ".gitattributes", "Dockerfile", "VERSION"):
                 continue
             buf = p.read_bytes()
-            if rel.suffix in (".pas", ".dpr", ".inc", ".dpk"):
+            if rel.suffix in (".pas", ".dfm", ".dpr", ".inc", ".dpk"):
                 buf = buf.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             assert (
                 b"-----BEGIN " + b"PRIVATE KEY" not in buf

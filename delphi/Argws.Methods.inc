@@ -66,3 +66,16 @@
     function Pedido(const ADados: string): string;
     function Cobranca(const ADados: string): string;
     function Estornar(const ADados, AChave: string): string;
+    function AsaasCliente(const ADados, AChave: string): string;
+    function AsaasCobrar(const ADados, AChave: string): string;
+    function AsaasCobranca(const ADados: string): string;
+    function AsaasQrPix(const ADados: string): string;
+    function AsaasLinhaDigitavel(const ADados: string): string;
+    function AsaasCancelar(const ADados, AChave: string): string;
+    function MercadoPagoCheckout(const ADados, AChave: string): string;
+    function MercadoPagoPreferencia(const ADados: string): string;
+    function MercadoPagoPagamento(const ADados: string): string;
+    function CoraBoleto(const ADados, AChave: string): string;
+    function CoraConsultar(const ADados: string): string;
+    function InterBoleto(const ADados, AChave: string): string;
+    function InterConsultar(const ADados: string): string;

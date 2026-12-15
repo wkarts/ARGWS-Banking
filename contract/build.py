@@ -60,4 +60,15 @@ def build():
 
         rule["demo"] = convert(mock)
         result[name] = rule
+    from pathlib import Path
+    result["capacidades"]["providers"] = json.loads(Path(__file__).with_name("providers.json").read_text())
+    channels = {
+        "pix": ["cobrar_pix", "cobrar_pix_vencimento", "asaas_cobrar"],
+        "boleto": ["emitir_boleto", "link_boleto", "emitir_boleto_bancario", "asaas_cobrar", "inter_boleto", "cora_boleto"],
+        "credito": ["cobrar_credito", "asaas_cobrar"],
+        "debito": ["cobrar_debito"],
+        "checkout": ["checkout", "mercado_pago_checkout"],
+    }
+    assert all(result[op]["scope"] == "cobrar" for ops in channels.values() for op in ops)
+    result["capacidades"]["channels"] = channels
     return result

@@ -344,4 +344,69 @@ trait Operations
     {
         return $this->call('estornar', $dados, $chave);
     }
+
+    public function asaasCliente(array $dados, string $chave): array
+    {
+        return $this->call('asaas_cliente', $dados, $chave);
+    }
+
+    public function asaasCobrar(array $dados, string $chave): array
+    {
+        return $this->call('asaas_cobrar', $dados, $chave);
+    }
+
+    public function asaasCobranca(array $dados): array
+    {
+        return $this->call('asaas_cobranca', $dados);
+    }
+
+    public function asaasQrPix(array $dados): array
+    {
+        return $this->call('asaas_qr_pix', $dados);
+    }
+
+    public function asaasLinhaDigitavel(array $dados): array
+    {
+        return $this->call('asaas_linha_digitavel', $dados);
+    }
+
+    public function asaasCancelar(array $dados, string $chave): array
+    {
+        return $this->call('asaas_cancelar', $dados, $chave);
+    }
+
+    public function mercadoPagoCheckout(array $dados, string $chave): array
+    {
+        return $this->call('mercado_pago_checkout', $dados, $chave);
+    }
+
+    public function mercadoPagoPreferencia(array $dados): array
+    {
+        return $this->call('mercado_pago_preferencia', $dados);
+    }
+
+    public function mercadoPagoPagamento(array $dados): array
+    {
+        return $this->call('mercado_pago_pagamento', $dados);
+    }
+
+    public function coraBoleto(array $dados, string $chave): array
+    {
+        return $this->call('cora_boleto', $dados, $chave);
+    }
+
+    public function coraConsultar(array $dados): array
+    {
+        return $this->call('cora_consultar', $dados);
+    }
+
+    public function interBoleto(array $dados, string $chave): array
+    {
+        return $this->call('inter_boleto', $dados, $chave);
+    }
+
+    public function interConsultar(array $dados): array
+    {
+        return $this->call('inter_consultar', $dados);
+    }
 }

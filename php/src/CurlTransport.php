@@ -58,7 +58,16 @@ final class CurlTransport implements Transport
         $c=$options;
         $test=$c['mode']==='sandbox';
         $tls=[];
-        if ($provider==='pagbank') {
+        $bank=$provider==='pix'?($c['provider']??''):$provider;
+        if ($provider==='asaas') {
+            $base=$test?'https://api-sandbox.asaas.com/v3':'https://api.asaas.com/v3';
+            $headers=['access_token: '.self::secret($c,'token_env'),'User-Agent: ARGWS-Banking'];
+        } elseif ($provider==='mercado_pago') {
+            $base='https://api.mercadopago.com';
+            $token=self::secret($c,'token_env');
+            if ($test && !str_starts_with($token,'TEST-')) throw new BankingException('TOKEN_DE_TESTE_OBRIGATORIO');
+            $headers=['Authorization: Bearer '.$token];
+        } elseif ($provider==='pagbank') {
             $base=$test?'https://sandbox.api.pagseguro.com':'https://api.pagseguro.com';
             $headers=['Authorization: Bearer '.self::secret($c,'token_env')];
             if ($key!==null) $headers[]='x-idempotency-key: '.$key;
@@ -72,7 +81,7 @@ final class CurlTransport implements Transport
                 if ($provider==='efi_contas' && !$test) {
                     $base='https://pagarcontas.api.efipay.com.br';
                     $auth=$base.'/v1/oauth/token';
-                } elseif ($provider==='pix' && ($c['provider']??'efi')==='custom') {
+                } elseif (in_array($provider,['pix','cora','inter_cobranca'],true) && $bank!=='efi') {
                     $base=rtrim($c['base'],'/');
                     $auth=$c['oauth'];
                 } elseif (in_array($provider,['efi_pix','pix'],true) && ($c['provider']??'efi')==='efi') {
@@ -82,7 +91,8 @@ final class CurlTransport implements Transport
                 } else throw new BankingException('PROVEDOR_INVALIDO');
             }
             $id=self::secret($c,'client_env');
-            $secret=self::secret($c,'secret_env');
+            $style=$provider==='pluggy'?'basic':($c['auth_style']??'basic');
+            $secret=$style==='client'?'':self::secret($c,'secret_env');
             $idx=hash('sha256',serialize([$provider,$c,$id,$secret,$tls]));
             if (($this->tokens[$idx][0]??0)<=time()) {
                 if ($provider==='pluggy') {
@@ -92,7 +102,12 @@ final class CurlTransport implements Transport
                 } else {
                     $body=['grant_type'=>'client_credentials'];
                     if (!empty($c['scope'])) $body['scope']=$c['scope'];
-                    $r=$this->http('POST',$auth,['Authorization: Basic '.base64_encode($id.':'.$secret)],$body,$tls,$c['form']??false);
+                    $authHeaders=[];
+                    if (in_array($style,['client','body'],true)) {
+                        $body['client_id']=$id;
+                        if ($style==='body') $body['client_secret']=$secret;
+                    } else $authHeaders[]='Authorization: Basic '.base64_encode($id.':'.$secret);
+                    $r=$this->http('POST',$auth,$authHeaders,$body,$tls,$c['form']??false);
                     $prefix='Authorization: Bearer ';
                     $token=$r['access_token']??null;
                 }
@@ -102,6 +117,10 @@ final class CurlTransport implements Transport
             $headers=[$this->tokens[$idx][1]];
         }
         $query=array_map(fn($v)=>is_bool($v)?($v?'true':'false'):$v,$request['query']);
+        if ($bank==='bb') $query['gw-dev-app-key']=self::secret($c,'app_key_env');
+        if ($bank==='sicoob') $headers[]='client_id: '.self::secret($c,'client_env');
+        if (in_array($bank,['inter','inter_cobranca'],true) && !empty($c['account'])) $headers[]='x-conta-corrente: '.$c['account'];
+        if ($bank==='cora' && $key!==null) $headers[]='Idempotency-Key: '.$key;
         $url=$base.$request['path'].($query?'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986):'');
         try {
             return $this->http($request['method'],$url,$headers,$request['body'],$tls);

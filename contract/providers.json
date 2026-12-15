@@ -1,0 +1,33 @@
+{
+  "inter": {
+    "auth_style":"body", "form":true,
+    "sandbox":{"base":"https://cdpj-sandbox.partners.uatinter.co/pix/v2","oauth":"https://cdpj-sandbox.partners.uatinter.co/oauth/v2/token"},
+    "live":{"base":"https://cdpj.partners.bancointer.com.br/pix/v2","oauth":"https://cdpj.partners.bancointer.com.br/oauth/v2/token"}
+  },
+  "sicoob": {
+    "auth_style":"client", "form":true,
+    "live":{"base":"https://api.sicoob.com.br/pix/api/v2","oauth":"https://auth.sicoob.com.br/auth/realms/cooperado/protocol/openid-connect/token"}
+  },
+  "bb": {
+    "auth_style":"basic", "form":true,
+    "live":{"base":"https://api-pix.bb.com.br/pix/v2","oauth":"https://oauth.bb.com.br/oauth/token"}
+  },
+  "bradesco": {
+    "auth_style":"basic", "form":true,
+    "sandbox":{"base":"https://qrpix-h.bradesco.com.br/v2","oauth":"https://qrpix-h.bradesco.com.br/auth/server/oauth/token"},
+    "live":{"base":"https://qrpix.bradesco.com.br/v2","oauth":"https://qrpix.bradesco.com.br/auth/server/oauth/token"}
+  },
+  "caixa":{"form":true},
+  "custom":{},
+  "efi":{},
+  "cora":{
+    "auth_style":"client","form":true,
+    "sandbox":{"base":"https://matls-clients.api.stage.cora.com.br","oauth":"https://matls-clients.api.stage.cora.com.br/token"},
+    "live":{"base":"https://matls-clients.api.cora.com.br","oauth":"https://matls-clients.api.cora.com.br/token"}
+  },
+  "inter_cobranca":{
+    "auth_style":"body","form":true,
+    "sandbox":{"base":"https://cdpj-sandbox.partners.uatinter.co/cobranca/v3","oauth":"https://cdpj-sandbox.partners.uatinter.co/oauth/v2/token"},
+    "live":{"base":"https://cdpj.partners.bancointer.com.br/cobranca/v3","oauth":"https://cdpj.partners.bancointer.com.br/oauth/v2/token"}
+  }
+}
