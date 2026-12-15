@@ -12,7 +12,7 @@ Baixe a [última versão estável](https://github.com/wkarts/ARGWS-Banking/relea
 |---|---|---|
 | Delphi 7 a 13, Windows nativo (alvo) | `delphi/` com TArgwsBanking, projetos DPK e catálogo incorporado | Abra e compile `delphi/DemoBanking.dpr` |
 | PHP 8.1+ de 64 bits | Composer `argws/banking` em `php/` ou cópia pronta em `examples/php/vendor/` | `php examples/php/demo.php` |
-| Python 3.10+ | Wheel em `dist/` ou pacote-fonte em `python/` | `python -m pip install dist/argws_banking-0.3.0-py3-none-any.whl` e `python examples/demo.py` |
+| Python 3.10+ | Wheel em `dist/` ou pacote-fonte em `python/` | `python -m pip install dist/argws_banking-0.4.0-py3-none-any.whl` e `python examples/demo.py` |
 
 O construtor sem configuração ativa a demonstração local. Os valores e endereços retornados nessa modalidade são fictícios. As 68 operações incluem consultas, cobranças, controle de autorização e cancelamentos. A disponibilidade real varia por banco, credenciamento e produto. As APIs dos parceiros exigem internet e credenciais. A simulação funciona offline depois da instalação.
 

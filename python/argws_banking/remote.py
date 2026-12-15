@@ -19,7 +19,11 @@ class Remote:
         sandbox = c["mode"] == "sandbox"
         cert = ssl.create_default_context()
         cert.minimum_version = ssl.TLSVersion.TLSv1_2
-        if kind == "pagbank":
+        if kind == "asaas":
+            self.base = "https://api-sandbox.asaas.com/v3" if sandbox else "https://api.asaas.com/v3"
+        elif kind == "mercado_pago":
+            self.base = "https://api.mercadopago.com"
+        elif kind == "pagbank":
             self.base = "https://" + ("sandbox." if sandbox else "") + "api.pagseguro.com"
         elif kind == "pluggy":
             self.base = "https://api.pluggy.ai"
@@ -28,11 +32,11 @@ class Remote:
                 ensure(not sandbox, "EFI_CONTAS_SEM_SANDBOX", 403)
                 self.base = "https://pagarcontas.api.efipay.com.br"
                 self.auth = self.base + "/v1/oauth/token"
-            elif c.get("provider", "efi") == "efi":
+            elif kind in ("pix","efi_pix") and c.get("provider") == "efi":
                 self.base = "https://pix" + ("-h" if sandbox else "") + ".api.efipay.com.br"
                 self.auth = self.base + "/oauth/token"
             else:
-                ensure(c.get("provider") == "custom", "PROVEDOR_DESCONHECIDO")
+                ensure(kind in ("pix","inter_cobranca","cora"), "PROVEDOR_DESCONHECIDO")
                 self.base = c["base"].rstrip("/")
                 self.auth = c["oauth"]
                 for url in (self.base, self.auth):
@@ -75,11 +79,19 @@ class Remote:
 
     def authorization(self):
         c = self.c
+        if self.kind == "asaas":
+            return {"access_token": os.environ[c["token_env"]], "User-Agent":"ARGWS-Banking"}
+        if self.kind == "mercado_pago":
+            token = os.environ[c["token_env"]]
+            ensure(c["mode"] != "sandbox" or token.startswith("TEST-"), "TOKEN_DE_TESTE_OBRIGATORIO")
+            return {"Authorization":"Bearer " + token}
         if self.kind == "pagbank":
             return {"Authorization": "Bearer " + os.environ[c["token_env"]]}
         with self.lock:
             if time.monotonic() >= self.until:
-                user, secret = os.environ[c["client_env"]], os.environ[c["secret_env"]]
+                style = c.get("auth_style","basic") if self.kind != "pluggy" else "basic"
+                user = os.environ[c["client_env"]]
+                secret = os.environ[c["secret_env"]] if style != "client" else None
                 if self.kind == "pluggy":
                     info = self._request(
                         "POST", self.base + "/auth", json=dict(clientId=user, clientSecret=secret)
@@ -90,7 +102,13 @@ class Remote:
                     if c.get("scope"):
                         data["scope"] = c["scope"]
                     opt = {"data" if c.get("form") else "json": data}
-                    info = self._request("POST", self.auth, auth=(user, secret), **opt)
+                    if style in ("body","client"):
+                        data["client_id"] = user
+                        if style == "body":
+                            data["client_secret"] = secret
+                    else:
+                        opt["auth"] = (user, secret)
+                    info = self._request("POST", self.auth, **opt)
                     self.token = {"Authorization": "Bearer " + info["access_token"]}
                 self.until = time.monotonic() + max(
                     0, min(3600, int(info.get("expires_in", 3600))) - 90
@@ -104,7 +122,17 @@ class Remote:
         base = self.base
         if self.kind == "pix" and self.c.get("provider", "efi") == "efi":
             base += "/v2"
-        options = {"headers": headers, "params": req.params}
+        params = dict(req.params or {})
+        bank = self.c.get("provider") if self.kind == "pix" else self.kind
+        if bank == "bb":
+            params["gw-dev-app-key"] = os.environ[self.c["app_key_env"]]
+        if bank == "sicoob":
+            headers["client_id"] = os.environ[self.c["client_env"]]
+        if bank in ("inter","inter_cobranca") and self.c.get("account"):
+            headers["x-conta-corrente"] = self.c["account"]
+        if bank == "cora" and key:
+            headers["Idempotency-Key"] = key
+        options = {"headers": headers, "params": params}
         if req.body is not None:
             options["json"] = req.body
         try:

@@ -267,3 +267,32 @@ NO_SANDBOX = {
     "cancelar_agendamento",
     "cobrar_pix_automatico",
 }
+
+post("asaas_cliente","/customers",name="$nome",cpfCnpj="$documento",externalReference="$referencia")
+post("asaas_cobrar","/payments",customer="$cliente_id",billingType="$meio",value="@amount",
+     dueDate="$vencimento",description="$descricao",externalReference="$referencia")
+read("asaas_cobranca","/payments/{id}")
+read("asaas_qr_pix","/payments/{id}/pixQrCode")
+read("asaas_linha_digitavel","/payments/{id}/identificationField")
+route("asaas_cancelar","DELETE","/payments/{id}")
+post("mercado_pago_checkout","/checkout/preferences",external_reference="$referencia",
+     items=[dict(id="$referencia", title="$descricao", quantity=1,currency_id="BRL",unit_price="@amount")],
+     notification_url="@webhook")
+read("mercado_pago_preferencia","/checkout/preferences/{id}")
+read("mercado_pago_pagamento","/v1/payments/{id}")
+post("cora_boleto","/v2/invoices",code="$referencia",
+     customer=dict(name="$pagador.nome",email="$pagador.email",
+                   document=dict(identity="$pagador.documento", type="@doc_type"),
+                   address=dict(street="$pagador.endereco.rua",number="$pagador.endereco.numero",
+                                district="$pagador.endereco.bairro",city="$pagador.endereco.cidade",
+                                state="$pagador.endereco.uf",zip_code="$pagador.endereco.cep")),
+     services=[dict(name="$descricao",description="$descricao", amount="$valor_centavos")],
+     payment_terms=dict(due_date="$vencimento"))
+read("cora_consultar","/v2/invoices/{id}")
+post("inter_boleto","/cobrancas",seuNumero="$referencia",valorNominal="@amount",dataVencimento="$vencimento",
+     numDiasAgenda=0,formasRecebimento=["BOLETO","PIX"],
+     pagador=dict(cpfCnpj="$pagador.documento",tipoPessoa="@person_type",nome="$pagador.nome",
+                  endereco="$pagador.endereco.rua",numero="$pagador.endereco.numero",bairro="$pagador.endereco.bairro",
+                  cidade="$pagador.endereco.cidade",uf="$pagador.endereco.uf",cep="$pagador.endereco.cep",
+                  email="$pagador.email"))
+read("inter_consultar","/cobrancas/{id}")

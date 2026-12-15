@@ -100,6 +100,24 @@ begin
     Verify('pedido', Bank.Pedido('{"id":"00000000-0000-4000-8000-000000000001"}'));
     Verify('cobranca', Bank.Cobranca('{"id":"00000000-0000-4000-8000-000000000001"}'));
     Verify('estornar', Bank.Estornar('{"id":"00000000-0000-4000-8000-000000000001","valor_centavos":15990,"confirmar":true}', 'teste-00000000000-estornar'));
+    Verify('asaas_cliente', Bank.AsaasCliente('{"nome":"Cliente Exemplo","documento":"00000000000","referencia":"FAT-2027-001"}', 'teste-00000000000-asaas_cliente'));
+    Verify('asaas_cobrar', Bank.AsaasCobrar('{"referencia":"FAT-2027-001","valor_centavos":15990,"descricao":"Mensalidade escolar","cliente_id":"cus_exemplo","vencim' +
+      'ento":"2030-06-10","meio":"PIX"}', 'teste-00000000000-asaas_cobrar'));
+    Verify('asaas_cobranca', Bank.AsaasCobranca('{"id":"00000000-0000-4000-8000-000000000001"}'));
+    Verify('asaas_qr_pix', Bank.AsaasQrPix('{"id":"00000000-0000-4000-8000-000000000001"}'));
+    Verify('asaas_linha_digitavel', Bank.AsaasLinhaDigitavel('{"id":"00000000-0000-4000-8000-000000000001"}'));
+    Verify('asaas_cancelar', Bank.AsaasCancelar('{"id":"00000000-0000-4000-8000-000000000001","confirmar":true}', 'teste-00000000000-asaas_cancelar'));
+    Verify('mercado_pago_checkout', Bank.MercadoPagoCheckout('{"referencia":"FAT-2027-001","valor_centavos":15990,"descricao":"Mensalidade escolar"}', 'teste-00000000000-mercado_pago_checkout'));
+    Verify('mercado_pago_preferencia', Bank.MercadoPagoPreferencia('{"id":"00000000-0000-4000-8000-000000000001"}'));
+    Verify('mercado_pago_pagamento', Bank.MercadoPagoPagamento('{"id":"00000000-0000-4000-8000-000000000001"}'));
+    Verify('cora_boleto', Bank.CoraBoleto('{"referencia":"FAT-2027-001","valor_centavos":15990,"vencimento":"2030-06-10","pagador":{"nome":"Cliente Exemplo","docum' +
+      'ento":"00000000000","email":"cliente@example.invalid","endereco":{"rua":"Rua Exemplo","numero":"10","bairro":"Centro","c' +
+      'idade":"Salvador","uf":"BA","cep":"40000000"}},"descricao":"Mensalidade escolar"}', 'teste-00000000000-cora_boleto'));
+    Verify('cora_consultar', Bank.CoraConsultar('{"id":"00000000-0000-4000-8000-000000000001"}'));
+    Verify('inter_boleto', Bank.InterBoleto('{"referencia":"FAT-2027-001","valor_centavos":15990,"vencimento":"2030-06-10","pagador":{"nome":"Cliente Exemplo","docum' +
+      'ento":"00000000000","email":"cliente@example.invalid","endereco":{"rua":"Rua Exemplo","numero":"10","bairro":"Centro","c' +
+      'idade":"Salvador","uf":"BA","cep":"40000000"}}}', 'teste-00000000000-inter_boleto'));
+    Verify('inter_consultar', Bank.InterConsultar('{"id":"00000000-0000-4000-8000-000000000001"}'));
     Writeln(Count, ' operacoes OK');
   finally Bank.Free; end;
 end.

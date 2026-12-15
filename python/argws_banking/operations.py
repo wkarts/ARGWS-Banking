@@ -272,3 +272,55 @@ class Operations:
     def estornar(self, *, chave: str, id: str, valor_centavos: int, confirmar: bool) -> dict:
         data = {'id': id, 'valor_centavos': valor_centavos, 'confirmar': confirmar}
         return self._call('estornar', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def asaas_cliente(self, *, chave: str, nome: str, documento: str, referencia: str) -> dict:
+        data = {'nome': nome, 'documento': documento, 'referencia': referencia}
+        return self._call('asaas_cliente', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def asaas_cobrar(self, *, chave: str, referencia: str, valor_centavos: int, descricao: str, cliente_id: str, vencimento: str, meio: str) -> dict:
+        data = {'referencia': referencia, 'valor_centavos': valor_centavos, 'descricao': descricao, 'cliente_id': cliente_id, 'vencimento': vencimento, 'meio': meio}
+        return self._call('asaas_cobrar', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def asaas_cobranca(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('asaas_cobranca', {k: v for k, v in data.items() if v is not None})
+
+    def asaas_qr_pix(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('asaas_qr_pix', {k: v for k, v in data.items() if v is not None})
+
+    def asaas_linha_digitavel(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('asaas_linha_digitavel', {k: v for k, v in data.items() if v is not None})
+
+    def asaas_cancelar(self, *, chave: str, id: str, confirmar: bool) -> dict:
+        data = {'id': id, 'confirmar': confirmar}
+        return self._call('asaas_cancelar', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def mercado_pago_checkout(self, *, chave: str, referencia: str, valor_centavos: int, descricao: str) -> dict:
+        data = {'referencia': referencia, 'valor_centavos': valor_centavos, 'descricao': descricao}
+        return self._call('mercado_pago_checkout', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def mercado_pago_preferencia(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('mercado_pago_preferencia', {k: v for k, v in data.items() if v is not None})
+
+    def mercado_pago_pagamento(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('mercado_pago_pagamento', {k: v for k, v in data.items() if v is not None})
+
+    def cora_boleto(self, *, chave: str, referencia: str, valor_centavos: int, vencimento: str, pagador: dict, descricao: str) -> dict:
+        data = {'referencia': referencia, 'valor_centavos': valor_centavos, 'vencimento': vencimento, 'pagador': pagador, 'descricao': descricao}
+        return self._call('cora_boleto', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def cora_consultar(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('cora_consultar', {k: v for k, v in data.items() if v is not None})
+
+    def inter_boleto(self, *, chave: str, referencia: str, valor_centavos: int, vencimento: str, pagador: dict) -> dict:
+        data = {'referencia': referencia, 'valor_centavos': valor_centavos, 'vencimento': vencimento, 'pagador': pagador}
+        return self._call('inter_boleto', {k: v for k, v in data.items() if v is not None}, chave)
+
+    def inter_consultar(self, *, id: str) -> dict:
+        data = {'id': id}
+        return self._call('inter_consultar', {k: v for k, v in data.items() if v is not None})

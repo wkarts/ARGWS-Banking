@@ -14,6 +14,77 @@
     "demo": {
       "id": "@demoid",
       "status": "SIMULADO"
+    },
+    "providers": {
+      "inter": {
+        "auth_style": "body",
+        "form": true,
+        "sandbox": {
+          "base": "https://cdpj-sandbox.partners.uatinter.co/pix/v2",
+          "oauth": "https://cdpj-sandbox.partners.uatinter.co/oauth/v2/token"
+        },
+        "live": {
+          "base": "https://cdpj.partners.bancointer.com.br/pix/v2",
+          "oauth": "https://cdpj.partners.bancointer.com.br/oauth/v2/token"
+        }
+      },
+      "sicoob": {
+        "auth_style": "client",
+        "form": true,
+        "live": {
+          "base": "https://api.sicoob.com.br/pix/api/v2",
+          "oauth": "https://auth.sicoob.com.br/auth/realms/cooperado/protocol/openid-connect/token"
+        }
+      },
+      "bb": {
+        "auth_style": "basic",
+        "form": true,
+        "live": {
+          "base": "https://api-pix.bb.com.br/pix/v2",
+          "oauth": "https://oauth.bb.com.br/oauth/token"
+        }
+      },
+      "bradesco": {
+        "auth_style": "basic",
+        "form": true,
+        "sandbox": {
+          "base": "https://qrpix-h.bradesco.com.br/v2",
+          "oauth": "https://qrpix-h.bradesco.com.br/auth/server/oauth/token"
+        },
+        "live": {
+          "base": "https://qrpix.bradesco.com.br/v2",
+          "oauth": "https://qrpix.bradesco.com.br/auth/server/oauth/token"
+        }
+      },
+      "caixa": {
+        "form": true
+      },
+      "custom": {},
+      "efi": {},
+      "cora": {
+        "auth_style": "client",
+        "form": true,
+        "sandbox": {
+          "base": "https://matls-clients.api.stage.cora.com.br",
+          "oauth": "https://matls-clients.api.stage.cora.com.br/token"
+        },
+        "live": {
+          "base": "https://matls-clients.api.cora.com.br",
+          "oauth": "https://matls-clients.api.cora.com.br/token"
+        }
+      },
+      "inter_cobranca": {
+        "auth_style": "body",
+        "form": true,
+        "sandbox": {
+          "base": "https://cdpj-sandbox.partners.uatinter.co/cobranca/v3",
+          "oauth": "https://cdpj-sandbox.partners.uatinter.co/oauth/v2/token"
+        },
+        "live": {
+          "base": "https://cdpj.partners.bancointer.com.br/cobranca/v3",
+          "oauth": "https://cdpj.partners.bancointer.com.br/oauth/v2/token"
+        }
+      }
     }
   },
   "bancos": {
@@ -3058,6 +3129,674 @@
     "demo": {
       "id": "@demoid",
       "status": "SIMULADO"
+    }
+  },
+  "asaas_cliente": {
+    "method": "POST",
+    "path": "/customers",
+    "query": {},
+    "body": {
+      "name": "$nome",
+      "cpfCnpj": "$documento",
+      "externalReference": "$referencia"
+    },
+    "input": {
+      "properties": {
+        "nome": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "documento": {
+          "pattern": "^([0-9]{11}|[A-Z0-9]{12}[0-9]{2})$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "referencia": {
+          "pattern": "^[a-zA-Z0-9_-]{1,40}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "nome",
+        "documento",
+        "referencia"
+      ],
+      "type": "object"
+    },
+    "scope": "gerir",
+    "adapter": "asaas",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "status": "SIMULADO"
+    }
+  },
+  "asaas_cobrar": {
+    "method": "POST",
+    "path": "/payments",
+    "query": {},
+    "body": {
+      "customer": "$cliente_id",
+      "billingType": "$meio",
+      "value": "@amount",
+      "dueDate": "$vencimento",
+      "description": "$descricao",
+      "externalReference": "$referencia"
+    },
+    "input": {
+      "properties": {
+        "referencia": {
+          "pattern": "^[a-zA-Z0-9_-]{1,40}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "valor_centavos": {
+          "exclusiveMinimum": 0,
+          "maximum": 999999999999,
+          "type": "integer"
+        },
+        "descricao": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "cliente_id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "vencimento": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "meio": {
+          "enum": [
+            "PIX",
+            "BOLETO",
+            "CREDIT_CARD",
+            "UNDEFINED"
+          ],
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "referencia",
+        "valor_centavos",
+        "descricao",
+        "cliente_id",
+        "vencimento",
+        "meio"
+      ],
+      "type": "object"
+    },
+    "scope": "cobrar",
+    "adapter": "asaas",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "invoiceUrl": "#https://example.invalid/asaas/@demoid",
+      "status": "PENDING"
+    }
+  },
+  "asaas_cobranca": {
+    "method": "GET",
+    "path": "/payments/{id}",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "asaas",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "invoiceUrl": "#https://example.invalid/asaas/@demoid",
+      "status": "PENDING"
+    }
+  },
+  "asaas_qr_pix": {
+    "method": "GET",
+    "path": "/payments/{id}/pixQrCode",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "asaas",
+    "sandbox": true,
+    "demo": {
+      "payload": "SIMULADO-SEM-VALOR"
+    }
+  },
+  "asaas_linha_digitavel": {
+    "method": "GET",
+    "path": "/payments/{id}/identificationField",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "asaas",
+    "sandbox": true,
+    "demo": {
+      "identificationField": "SIMULADO-SEM-VALOR"
+    }
+  },
+  "asaas_cancelar": {
+    "method": "DELETE",
+    "path": "/payments/{id}",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "confirmar": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "confirmar"
+      ],
+      "type": "object"
+    },
+    "scope": "gerir",
+    "adapter": "asaas",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "status": "SIMULADO"
+    }
+  },
+  "mercado_pago_checkout": {
+    "method": "POST",
+    "path": "/checkout/preferences",
+    "query": {},
+    "body": {
+      "external_reference": "$referencia",
+      "items": [
+        {
+          "id": "$referencia",
+          "title": "$descricao",
+          "quantity": 1,
+          "currency_id": "BRL",
+          "unit_price": "@amount"
+        }
+      ],
+      "notification_url": "@webhook"
+    },
+    "input": {
+      "properties": {
+        "referencia": {
+          "pattern": "^[a-zA-Z0-9_-]{1,40}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "valor_centavos": {
+          "exclusiveMinimum": 0,
+          "maximum": 999999999999,
+          "type": "integer"
+        },
+        "descricao": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "referencia",
+        "valor_centavos",
+        "descricao"
+      ],
+      "type": "object"
+    },
+    "scope": "cobrar",
+    "adapter": "mercado_pago",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "init_point": "#https://example.invalid/mercadopago/@demoid"
+    }
+  },
+  "mercado_pago_preferencia": {
+    "method": "GET",
+    "path": "/checkout/preferences/{id}",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "mercado_pago",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "init_point": "#https://example.invalid/mercadopago/@demoid"
+    }
+  },
+  "mercado_pago_pagamento": {
+    "method": "GET",
+    "path": "/v1/payments/{id}",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "mercado_pago",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "status": "SIMULADO"
+    }
+  },
+  "cora_boleto": {
+    "method": "POST",
+    "path": "/v2/invoices",
+    "query": {},
+    "body": {
+      "code": "$referencia",
+      "customer": {
+        "name": "$pagador.nome",
+        "email": "$pagador.email",
+        "document": {
+          "identity": "$pagador.documento",
+          "type": "@doc_type"
+        },
+        "address": {
+          "street": "$pagador.endereco.rua",
+          "number": "$pagador.endereco.numero",
+          "district": "$pagador.endereco.bairro",
+          "city": "$pagador.endereco.cidade",
+          "state": "$pagador.endereco.uf",
+          "zip_code": "$pagador.endereco.cep"
+        }
+      },
+      "services": [
+        {
+          "name": "$descricao",
+          "description": "$descricao",
+          "amount": "$valor_centavos"
+        }
+      ],
+      "payment_terms": {
+        "due_date": "$vencimento"
+      }
+    },
+    "input": {
+      "properties": {
+        "referencia": {
+          "pattern": "^[a-zA-Z0-9_-]{1,40}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "valor_centavos": {
+          "exclusiveMinimum": 0,
+          "maximum": 999999999999,
+          "type": "integer"
+        },
+        "vencimento": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "pagador": {
+          "properties": {
+            "nome": {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "documento": {
+              "pattern": "^([0-9]{11}|[A-Z0-9]{12}[0-9]{2})$",
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "email": {
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "endereco": {
+              "properties": {
+                "rua": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "numero": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "bairro": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "cidade": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "uf": {
+                  "pattern": "^[A-Z]{2}$",
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "cep": {
+                  "pattern": "^\\d{8}$",
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "rua",
+                "numero",
+                "bairro",
+                "cidade",
+                "uf",
+                "cep"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "nome",
+            "documento",
+            "email",
+            "endereco"
+          ],
+          "type": "object"
+        },
+        "descricao": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "referencia",
+        "valor_centavos",
+        "vencimento",
+        "pagador",
+        "descricao"
+      ],
+      "type": "object"
+    },
+    "scope": "cobrar",
+    "adapter": "cora",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "status": "OPEN"
+    }
+  },
+  "cora_consultar": {
+    "method": "GET",
+    "path": "/v2/invoices/{id}",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "cora",
+    "sandbox": true,
+    "demo": {
+      "id": "@demoid",
+      "status": "OPEN"
+    }
+  },
+  "inter_boleto": {
+    "method": "POST",
+    "path": "/cobrancas",
+    "query": {},
+    "body": {
+      "seuNumero": "$referencia",
+      "valorNominal": "@amount",
+      "dataVencimento": "$vencimento",
+      "numDiasAgenda": 0,
+      "formasRecebimento": [
+        "BOLETO",
+        "PIX"
+      ],
+      "pagador": {
+        "cpfCnpj": "$pagador.documento",
+        "tipoPessoa": "@person_type",
+        "nome": "$pagador.nome",
+        "endereco": "$pagador.endereco.rua",
+        "numero": "$pagador.endereco.numero",
+        "bairro": "$pagador.endereco.bairro",
+        "cidade": "$pagador.endereco.cidade",
+        "uf": "$pagador.endereco.uf",
+        "cep": "$pagador.endereco.cep",
+        "email": "$pagador.email"
+      }
+    },
+    "input": {
+      "properties": {
+        "referencia": {
+          "pattern": "^[a-zA-Z0-9_-]{1,40}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "valor_centavos": {
+          "exclusiveMinimum": 0,
+          "maximum": 999999999999,
+          "type": "integer"
+        },
+        "vencimento": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "pagador": {
+          "properties": {
+            "nome": {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "documento": {
+              "pattern": "^([0-9]{11}|[A-Z0-9]{12}[0-9]{2})$",
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "email": {
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "endereco": {
+              "properties": {
+                "rua": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "numero": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "bairro": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "cidade": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "uf": {
+                  "pattern": "^[A-Z]{2}$",
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                },
+                "cep": {
+                  "pattern": "^\\d{8}$",
+                  "type": "string",
+                  "maxLength": 255,
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "rua",
+                "numero",
+                "bairro",
+                "cidade",
+                "uf",
+                "cep"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "nome",
+            "documento",
+            "email",
+            "endereco"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "referencia",
+        "valor_centavos",
+        "vencimento",
+        "pagador"
+      ],
+      "type": "object"
+    },
+    "scope": "cobrar",
+    "adapter": "inter_cobranca",
+    "sandbox": true,
+    "demo": {
+      "codigoSolicitacao": "@demoid"
+    }
+  },
+  "inter_consultar": {
+    "method": "GET",
+    "path": "/cobrancas/{id}",
+    "query": {},
+    "body": null,
+    "input": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "scope": "ler",
+    "adapter": "inter_cobranca",
+    "sandbox": true,
+    "demo": {
+      "codigoSolicitacao": "@demoid"
     }
   }
 }

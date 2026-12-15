@@ -51,12 +51,14 @@ jobs:
           python -m pip wheel --no-deps ./python -w dist
           python -m pip install dist/*.whl
           PHP_BIN="$(command -v php)" python -m unittest discover -s tests -v
-      - name: Executar os 68 casos Pascal em modo Delphi
+      - name: Executar os casos Pascal em modo Delphi
         run: |
           mkdir -p build
           cd delphi
           fpc -Mdelphi -B -gh -FU../build -FE../build TestBanking.dpr
           ../build/TestBanking
+          fpc -Mdelphi -B -gh -FU../build -FE../build TestComponent.dpr
+          ../build/TestComponent
           fpc -Mdelphi -B -FU../build -FE../build DemoBanking.dpr
           ../build/DemoBanking
       - name: Compilar instalador Windows e empacotar
@@ -74,6 +76,7 @@ jobs:
           retention-days: 14
           overwrite: true
   windows:
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -83,3 +86,10 @@ jobs:
       - name: Validar descoberta de IDEs pelo instalador
         shell: powershell
         run: ./installer/Delphi.ps1 -Action Detect
+      - uses: actions/download-artifact@v4
+        with:
+          name: argws-banking-${{ github.sha }}
+          path: dist
+      - name: Instalar o EXE com duas IDEs simuladas, verificar selecao, erros e remocao
+        shell: powershell
+        run: ./tests/installer.ps1 -Setup (Get-Item dist/*.exe).FullName

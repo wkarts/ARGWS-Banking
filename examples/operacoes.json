@@ -645,5 +645,150 @@
       "valor_centavos": 15990,
       "confirmar": true
     }
+  },
+  "asaas_cliente": {
+    "php": "asaasCliente",
+    "delphi": "AsaasCliente",
+    "escrita": true,
+    "dados": {
+      "nome": "Cliente Exemplo",
+      "documento": "00000000000",
+      "referencia": "FAT-2027-001"
+    }
+  },
+  "asaas_cobrar": {
+    "php": "asaasCobrar",
+    "delphi": "AsaasCobrar",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "cliente_id": "cus_exemplo",
+      "vencimento": "2030-06-10",
+      "meio": "PIX"
+    }
+  },
+  "asaas_cobranca": {
+    "php": "asaasCobranca",
+    "delphi": "AsaasCobranca",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "asaas_qr_pix": {
+    "php": "asaasQrPix",
+    "delphi": "AsaasQrPix",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "asaas_linha_digitavel": {
+    "php": "asaasLinhaDigitavel",
+    "delphi": "AsaasLinhaDigitavel",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "asaas_cancelar": {
+    "php": "asaasCancelar",
+    "delphi": "AsaasCancelar",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "mercado_pago_checkout": {
+    "php": "mercadoPagoCheckout",
+    "delphi": "MercadoPagoCheckout",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "mercado_pago_preferencia": {
+    "php": "mercadoPagoPreferencia",
+    "delphi": "MercadoPagoPreferencia",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "mercado_pago_pagamento": {
+    "php": "mercadoPagoPagamento",
+    "delphi": "MercadoPagoPagamento",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "cora_boleto": {
+    "php": "coraBoleto",
+    "delphi": "CoraBoleto",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "vencimento": "2030-06-10",
+      "pagador": {
+        "nome": "Cliente Exemplo",
+        "documento": "00000000000",
+        "email": "cliente@example.invalid",
+        "endereco": {
+          "rua": "Rua Exemplo",
+          "numero": "10",
+          "bairro": "Centro",
+          "cidade": "Salvador",
+          "uf": "BA",
+          "cep": "40000000"
+        }
+      },
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "cora_consultar": {
+    "php": "coraConsultar",
+    "delphi": "CoraConsultar",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "inter_boleto": {
+    "php": "interBoleto",
+    "delphi": "InterBoleto",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "vencimento": "2030-06-10",
+      "pagador": {
+        "nome": "Cliente Exemplo",
+        "documento": "00000000000",
+        "email": "cliente@example.invalid",
+        "endereco": {
+          "rua": "Rua Exemplo",
+          "numero": "10",
+          "bairro": "Centro",
+          "cidade": "Salvador",
+          "uf": "BA",
+          "cep": "40000000"
+        }
+      }
+    }
+  },
+  "inter_consultar": {
+    "php": "interConsultar",
+    "delphi": "InterConsultar",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
   }
 }

@@ -49,7 +49,7 @@ full = [
     "README.md",
     ".gitignore", ".gitattributes", "VERSION", "composer.json", "Dockerfile",
     ".github/workflows/*.yml", ".github/releases/*", "scripts/*",
-    "contract/*.py",
+    "contract/*.py", "contract/*.json",
     "generate.py",
     "package.py",
     "requirements-dev.txt",
@@ -74,7 +74,7 @@ def bundle(label, patterns):
             rel = p.relative_to(base)
             if p.is_symlink() or rel.suffix not in (
                 ".exe", ".ps1", ".sh", ".nsi", ".yml",
-                ".pas",
+                ".pas", ".dfm",
                 ".dpk",
                 ".inc",
                 ".dpr",
@@ -95,7 +95,7 @@ def bundle(label, patterns):
             if rel.suffix == "" and p.name not in ("LICENSE", ".gitignore", ".gitattributes", "Dockerfile", "VERSION"):
                 continue
             buf = p.read_bytes()
-            if rel.suffix in (".pas", ".dpr", ".inc", ".dpk"):
+            if rel.suffix in (".pas", ".dfm", ".dpr", ".inc", ".dpk"):
                 buf = buf.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             assert (
                 b"-----BEGIN " + b"PRIVATE KEY" not in buf

@@ -27,9 +27,9 @@ class Banking(Operations):
                 directory=self._temp.name,
                 providers=dict(
                     pluggy={},
-                    pix=dict(pix_key="demo@example.invalid", webhook="https://example.invalid/pix"),
+                    pix=dict(provider="efi", pix_key="demo@example.invalid", webhook="https://example.invalid/pix"),
                     pagbank=dict(debit_enabled=True),
-                    efi_contas={},
+                    efi_contas={}, asaas={}, mercado_pago={}, cora={}, inter_cobranca={},
                 ),
             )
             secret = Fernet.generate_key()
@@ -41,6 +41,19 @@ class Banking(Operations):
                 "PRODUCAO_BLOQUEADA",
             )
             secret = os.environ[config["ledger_key_env"]].encode()
+        rules = CATALOG["capacidades"]["providers"]
+        for kind in ("pix","cora","inter_cobranca"):
+            c = config["providers"].get(kind)
+            if c is None:
+                continue
+            bank = c.get("provider") if kind == "pix" else kind
+            ensure(bank in rules and (kind != "pix" or bank not in ("cora","inter_cobranca")), "PROVEDOR_INVALIDO")
+            spec = rules[bank]
+            c.update({k:v for k,v in spec.items() if k not in ("live","sandbox")})
+            c.update(spec.get(config["mode"], {}))
+            if bank not in ("efi","custom") and config["mode"] != "demo":
+                ensure(c.get("base") and c.get("oauth"), "ENDPOINT_DO_CONVENIO_AUSENTE")
+                ensure(c.get("auth_style") in ("client","basic","body"), "OAUTH_INVALIDO")
         self._config = config
         self.mode = config["mode"]
         self.profile = config["profile"]

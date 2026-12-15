@@ -15,7 +15,7 @@ Após a indexação no Packagist, basta o segundo comando. Rode `php examples/ph
 
 ```bash
 composer config repositories.argws-banking path packages/argws/banking
-composer require argws/banking:0.3.0
+composer require argws/banking:0.4.0
 ```
 
 ```php
@@ -48,7 +48,7 @@ O componente utiliza a RTL e o WinHTTP do Windows. O catálogo das operações j
 
 O alvo são os compiladores nativos de Delphi 7, 2005 a 2010, XE a XE8, 10 a 10.4, 11, 12 e 13. Delphi 8 era .NET e fica fora do escopo. Use Windows com PowerShell 5.1 e TLS 1.2. Os testes portáteis usam Free Pascal em modo Delphi. Valide compilador, IDE e certificado no seu Windows antes de usar em produção.
 
-1. Feche as IDEs. Compare o hash com SHA256SUMS via `Get-FileHash .\ARGWS-Banking-Delphi-Setup-0.3.0.exe`. O executável NSIS não tem assinatura Authenticode.
+1. Feche as IDEs. Compare o hash com SHA256SUMS via `Get-FileHash .\ARGWS-Banking-Delphi-Setup-0.4.0.exe`. O executável NSIS não tem assinatura Authenticode.
 2. Execute o instalador. Ele grava em `%LOCALAPPDATA%\ARGWS\Banking`, busca os compiladores locais, compila os exemplos e pacotes por versão e executa TestBanking. O pacote de design só é registrado após sucesso. Sem compilador, ficam os fontes.
 3. Reabra a IDE, procure TArgwsBanking na paleta ARGWS e acrescente `%LOCALAPPDATA%\ARGWS\Banking\delphi` ao Search Path do projeto. Os pacotes compilados ficam em `compiled` por IDE e arquitetura. Não misture BPLs de versões diferentes.
 4. Para desinstalar, feche a IDE e use Aplicativos do Windows. Guarde os perfis e os projetos pessoais fora do diretório da instalação.
@@ -84,7 +84,7 @@ Para sair da demonstração, passe o conteúdo JSON do perfil para `Bank.Configu
 Instale o wheel por pip. O gerenciador instala as dependências httpx e cryptography. O armazenamento sqlite3 acompanha instalações padrão do Python.
 
 ```bash
-python -m pip install dist/argws_banking-0.3.0-py3-none-any.whl
+python -m pip install dist/argws_banking-0.4.0-py3-none-any.whl
 ```
 
 ```python

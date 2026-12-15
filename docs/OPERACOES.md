@@ -72,3 +72,16 @@ Os argumentos seguem o contrato em `contrato.json`. Campos opcionais terminam em
 | pedido | pedido | Pedido | pagbank | ler | id |
 | cobranca | cobranca | Cobranca | pagbank | ler | id |
 | estornar | estornar | Estornar | pagbank | debitar | id, valor_centavos, confirmar |
+| asaas_cliente | asaasCliente | AsaasCliente | asaas | gerir | nome, documento, referencia |
+| asaas_cobrar | asaasCobrar | AsaasCobrar | asaas | cobrar | referencia, valor_centavos, descricao, cliente_id, vencimento, meio |
+| asaas_cobranca | asaasCobranca | AsaasCobranca | asaas | ler | id |
+| asaas_qr_pix | asaasQrPix | AsaasQrPix | asaas | ler | id |
+| asaas_linha_digitavel | asaasLinhaDigitavel | AsaasLinhaDigitavel | asaas | ler | id |
+| asaas_cancelar | asaasCancelar | AsaasCancelar | asaas | gerir | id, confirmar |
+| mercado_pago_checkout | mercadoPagoCheckout | MercadoPagoCheckout | mercado_pago | cobrar | referencia, valor_centavos, descricao |
+| mercado_pago_preferencia | mercadoPagoPreferencia | MercadoPagoPreferencia | mercado_pago | ler | id |
+| mercado_pago_pagamento | mercadoPagoPagamento | MercadoPagoPagamento | mercado_pago | ler | id |
+| cora_boleto | coraBoleto | CoraBoleto | cora | cobrar | referencia, valor_centavos, vencimento, pagador, descricao |
+| cora_consultar | coraConsultar | CoraConsultar | cora | ler | id |
+| inter_boleto | interBoleto | InterBoleto | inter_cobranca | cobrar | referencia, valor_centavos, vencimento, pagador |
+| inter_consultar | interConsultar | InterConsultar | inter_cobranca | ler | id |

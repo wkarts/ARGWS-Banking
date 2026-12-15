@@ -60,4 +60,6 @@ def build():
 
         rule["demo"] = convert(mock)
         result[name] = rule
+    from pathlib import Path
+    result["capacidades"]["providers"] = json.loads(Path(__file__).with_name("providers.json").read_text())
     return result
