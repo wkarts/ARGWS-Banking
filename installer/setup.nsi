@@ -4,7 +4,7 @@ Unicode true
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !ifndef VERSION
-!define VERSION "0.6.1"
+!define VERSION "0.6.2"
 !endif
 Name "ARGWS Banking para Delphi ${VERSION}"
 !ifdef BINDIR
@@ -246,6 +246,7 @@ Section "Componente Delphi"
   StrCpy $SourceDir "$PLUGINSDIR\delphi"
   ${If} $WithSources = 1
     StrCpy $SourceDir "$INSTDIR\delphi"
+    StrCpy $More "$More -WithSources"
   ${EndIf}
   SetOutPath "$SourceDir"
 !ifdef BINDIR
@@ -260,7 +261,6 @@ Section "Componente Delphi"
   File "../delphi/*.dpr"
   File "../delphi/*.dpk"
   File "../delphi/*.pas"
-  File "../delphi/*.inc"
   File "../delphi/*.dfm"
   File "../delphi/ArgwsPalette.dcr"
 !endif
@@ -320,6 +320,7 @@ clean:
   Delete "$INSTDIR\delphi\Argws.Banking.pas"
   Delete "$INSTDIR\delphi\Argws.Catalog.inc"
   Delete "$INSTDIR\delphi\Argws.Examples.inc"
+  Delete "$INSTDIR\delphi\ArgwsExamples.pas"
   Delete "$INSTDIR\delphi\Argws.Methods.inc"
   Delete "$INSTDIR\delphi\Argws.Operations.inc"
   Delete "$INSTDIR\delphi\ArgwsBanking.pas"

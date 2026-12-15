@@ -3,6 +3,7 @@ package ArgwsBankingD;
 {$DESCRIPTION 'ARGWS Banking'}
 requires rtl, vcl, designide;
 contains
+  ArgwsExamples in 'ArgwsExamples.pas',
   ArgwsAccountEditor in 'ArgwsAccountEditor.pas',
   ArgwsJson in 'ArgwsJson.pas',
   ArgwsBanking in 'ArgwsBanking.pas',

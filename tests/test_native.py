@@ -90,7 +90,14 @@ class Native(unittest.TestCase):
         self.assertEqual({a["method"] for a in php}, {"GET", "PUT", "POST", "PATCH", "DELETE"})
 
     def test_contract_delphi(self):
-        raw = (ROOT / "delphi/Argws.Catalog.inc").read_text()
+        source = (ROOT / "delphi/ArgwsBanking.pas").read_text()
+        for unit in (ROOT / "delphi").glob("*.pas"):
+            self.assertNotRegex(unit.read_text(), r"(?i)\{\s*\$(?:I|INCLUDE)\s+[^}]*\.inc", unit.name)
+
+        def block(name):
+            return source.split(f"// <generated:{name}>")[1].split(f"// </generated:{name}>")[0]
+
+        raw = block("Catalog")
         compact = "".join(
             x.split("Result := Result + '", 1)[1][:-2].replace("''", "'")
             for x in raw.splitlines()
@@ -98,8 +105,8 @@ class Native(unittest.TestCase):
         )
         self.assertEqual(CATALOG, json.loads(compact))
         self.assertEqual(CATALOG, json.loads((ROOT / "php/src/contract.json").read_text()))
-        decl = (ROOT / "delphi/Argws.Methods.inc").read_text()
-        impl = (ROOT / "delphi/Argws.Operations.inc").read_text()
+        decl = block("Methods")
+        impl = block("Operations")
         for n, s in SAMPLES.items():
             self.assertIn("function " + s["delphi"], decl)
             self.assertIn("TArgwsBanking." + s["delphi"], impl)

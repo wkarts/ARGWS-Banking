@@ -30,8 +30,8 @@ type
   end;
 
 implementation
+uses ArgwsExamples;
 {$R *.dfm}
-{$I Argws.Examples.inc}
 
 const
   Templates:array[0..5] of string=(

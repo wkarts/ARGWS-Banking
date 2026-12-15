@@ -4,15 +4,15 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f9c6f1cc5cc2a9fd315bb794b7cbefbf",
+    "content-hash": "42a6cc8ebba40f7c57dc2c115f4199b4",
     "packages": [
         {
             "name": "argws/banking",
-            "version": "0.6.1",
+            "version": "0.6.2",
             "dist": {
                 "type": "path",
                 "url": "../../php",
-                "reference": "eeb7d5ff0bf805931d04d5470290642a5c1131ec"
+                "reference": "6626bd836d4967978a7e265aa60ef8f2e1097fbc"
             },
             "require": {
                 "ext-curl": "*",

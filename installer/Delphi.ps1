@@ -3,7 +3,7 @@ param(
     [ValidateSet('Detect','Install','Build','Remove')][string]$Action = 'Detect',
     [string]$Source,
     [string]$Inventory, [string]$Selection, [string]$FolderFile, [string]$IdeRoot,
-    [switch]$LibraryPath, [switch]$KeepDemo, [string]$Prebuilt
+    [switch]$LibraryPath, [switch]$WithSources, [switch]$KeepDemo, [string]$Prebuilt
 )
 $ErrorActionPreference = 'Stop'
 if (!$Source) { $Source = Join-Path $PSScriptRoot 'delphi' }
@@ -121,6 +121,9 @@ function Invoke-DelphiBuild($target, $outDir) {
     $dcp = Join-Path $root 'lib'
     if (!(Test-Path -LiteralPath "$lib\designide.dcp")) { Write-Detail "Procurando designide.dcp tambem em $dcp e nos caminhos do compilador." }
     $flags = @('-Q','-B',"-U$lib;$dcp;$Source","-I$Source","-R$lib;$Source","-E$outDir","-LE$outDir","-LN$outDir")
+    # Do not point IDE navigation/debugging at temporary source files.
+    if (!$WithSources) { $flags += @('-$D-','-$L-','-$Y-') }
+    else { $flags += @('-$D+','-$L+','-$Y+') }
     if (Test-Path -LiteralPath "$lib\System.SysUtils.dcu") {
         $flags += @('-NSSystem;System.Win;Winapi;Data;Xml;Vcl;Vcl.Imaging;Vcl.Samples',"-N0$outDir")
     } else { $flags += "-N$outDir" }
@@ -159,13 +162,24 @@ function Invoke-DelphiBuild($target, $outDir) {
         $env:BDS = $previousBds
     }
 }
-function Remove-Registration($entry, [switch]$KeepLibrary, [switch]$KeepPackage) {
+function Remove-Registration($entry, [switch]$KeepLibrary, [switch]$KeepPackage, [switch]$KeepBrowse) {
     if ($entry.Key -notmatch '^HKCU:\\Software\\(Embarcadero\\BDS|CodeGear\\BDS|Borland\\BDS|Borland\\Delphi)\\[0-9]+\.0\\Known Packages( x64)?$') { throw 'Registro invalido' }
     $ownPath = $entry.DcuPath
     if (!$KeepPackage -and (Test-Path -LiteralPath $entry.Key) -and $entry.Bpl -like '*\ArgwsBankingD.bpl') {
         $value = (Get-Item -LiteralPath $entry.Key).GetValue($entry.Bpl)
         if ($value -eq 'ARGWS Banking') {
             Remove-ItemProperty -LiteralPath $entry.Key -Name $entry.Bpl
+        }
+    }
+    if (!$KeepBrowse -and $entry.BrowsePath -and $entry.BrowseKey -match '^HKCU:\\Software\\.+\\Library(\\Win(32|64))?$' -and (Test-Path -LiteralPath $entry.BrowseKey)) {
+        $previous = (Get-Item -LiteralPath $entry.BrowseKey).GetValue('Browsing Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        if ($previous.Split(';') -contains $entry.BrowsePath) {
+            $remaining = @($previous.Split(';') | Where-Object { $_ -ne $entry.BrowsePath }) -join ';'
+            if (!$remaining -and $entry.CreatedBrowse) {
+                Remove-ItemProperty -LiteralPath $entry.BrowseKey -Name 'Browsing Path'
+            } else {
+                Set-ItemProperty -LiteralPath $entry.BrowseKey -Name 'Browsing Path' -Value $remaining
+            }
         }
     }
     if (!$KeepLibrary -and $ownPath -and $entry.Library -and $entry.Library -match '^HKCU:\\Software\\.+\\Library(\\Win(32|64))?$' -and (Test-Path -LiteralPath $entry.Library)) {
@@ -182,8 +196,9 @@ function Add-Registration($target,$out) {
     if ($target.Arch -eq 'Win64') { $key += ' x64' }
     $bpl = Join-Path $out 'ArgwsBankingD.bpl'
     $old = @($script:registered | Where-Object { $_.Key -eq $key })
-    $entry = [pscustomobject]@{ Key=$key; Bpl=$bpl; Library=$null; DcuPath=$out }
+    $entry = [pscustomobject]@{ Key=$key; Bpl=$bpl; Library=$null; DcuPath=$out; BrowseKey=$null; BrowsePath=$null; CreatedBrowse=$false }
     $added = $false
+    $browseAdded = $false
 
     try {
         if (!(Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
@@ -202,18 +217,40 @@ function Add-Registration($target,$out) {
                     $entry.Library = $libPath
                 }
             } else { Write-Detail "Adicione manualmente ao Search Path do projeto: $out" }
+            if ($WithSources -and $lib) {
+                $path = $lib.GetValue('Browsing Path',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                $owned = $old | Where-Object { $_.BrowseKey -eq $libPath -and $_.BrowsePath -eq $Source } | Select-Object -First 1
+                if (([string]$path).Split(';') -notcontains $Source) {
+                    $value = if ($path) { "$path;$Source" } else { $Source }
+                    Set-ItemProperty -LiteralPath $libPath -Name 'Browsing Path' -Value $value
+                    $browseAdded = $true
+                    $entry.CreatedBrowse = $null -eq $path
+                } elseif ($owned) { $entry.CreatedBrowse = $owned.CreatedBrowse }
+                if ($browseAdded -or $owned) {
+                    $entry.BrowseKey = $libPath
+                    $entry.BrowsePath = $Source
+                }
+            }
         }
         $next = @($script:registered | Where-Object { $_.Key -ne $key }) + @($entry)
         ConvertTo-Json -InputObject $next | Set-Content -LiteralPath "$manifest.tmp" -Encoding UTF8
         foreach ($item in $old) {
             $samePath = $item.DcuPath -eq $entry.DcuPath -and $item.Library -eq $entry.Library
-            Remove-Registration $item -KeepPackage:($item.Bpl -eq $entry.Bpl) -KeepLibrary:$samePath
+            $sameBrowse = $item.BrowsePath -eq $entry.BrowsePath -and $item.BrowseKey -eq $entry.BrowseKey
+            Remove-Registration $item -KeepBrowse:$sameBrowse -KeepPackage:($item.Bpl -eq $entry.Bpl) -KeepLibrary:$samePath
         }
         Move-Item -LiteralPath "$manifest.tmp" -Destination $manifest -Force
         $script:registered = $next
     } catch {
-        Remove-Registration $entry -KeepLibrary:(!$added)
+        Remove-Registration $entry -KeepLibrary:(!$added) -KeepBrowse:(!$browseAdded)
         foreach ($item in $old) {
+            if ($item.BrowseKey -and $item.BrowsePath) {
+                $path = (Get-Item -LiteralPath $item.BrowseKey).GetValue('Browsing Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                if ($path.Split(';') -notcontains $item.BrowsePath) {
+                    $value = if ($path) { "$path;$($item.BrowsePath)" } else { $item.BrowsePath }
+                    Set-ItemProperty -LiteralPath $item.BrowseKey -Name 'Browsing Path' -Value $value
+                }
+            }
             if ($item.Library -and $item.DcuPath) {
                 $path = (Get-Item -LiteralPath $item.Library).GetValue('Search Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
                 if ($path.Split(';') -notcontains $item.DcuPath) {
@@ -291,6 +328,52 @@ function Remove-OldOutputs($target, [switch]$IncludeCurrent) {
     }
 }
 
+function Test-DcuConsumer($target,$stage) {
+    # Compile outside the sources, with the exact DCUs that will be installed.
+    $dir = Join-Path $stage 'consumer'
+    [IO.Directory]::CreateDirectory($dir) | Out-Null
+    foreach ($name in $payload) {
+        if ($name -like '*.dcu') { Copy-Item -LiteralPath "$stage\$name" -Destination $dir }
+    }
+    @'
+program TestDcu;
+{$APPTYPE CONSOLE}
+uses ArgwsJson, ArgwsBanking;
+var Bank:TArgwsBanking; Reply:TBankNode;
+begin
+  Bank:=TArgwsBanking.Create(nil);
+  try
+    Reply:=ParseBankJSON(Bank.Bancos('{}'));
+    try
+      if (Reply.Get('ambiente')<>'demo') or (Reply.Get('operacao')<>'bancos') then Halt(2);
+    finally Reply.Free; end;
+  finally Bank.Free; end;
+end.
+'@ | Set-Content -LiteralPath "$dir\TestDcu.dpr" -Encoding ASCII
+    $root = $target.Root
+    $dcc = Join-Path $root "bin\$($target.Compiler)"
+    $lib = Join-Path $root ("lib\" + $target.Arch + "\release")
+    if (!(Test-Path -LiteralPath $lib)) { $lib = Join-Path $root 'lib' }
+    $flags = @('-Q',"-U$dir;$lib;$root\lib","-R$dir;$lib","-E$dir")
+    if (Test-Path -LiteralPath "$lib\System.SysUtils.dcu") {
+        $flags += @('-NSSystem;System.Win;Winapi;Data;Xml;Vcl;Vcl.Imaging;Vcl.Samples',"-N0$dir")
+    } else { $flags += "-N$dir" }
+    $previousBds = $env:BDS
+    $previousPath = $env:PATH
+    Push-Location -LiteralPath $dir
+    try {
+        $env:BDS = $root
+        $env:PATH = "$root\bin;$previousPath"
+        Invoke-Tool $dcc ($flags + @('TestDcu.dpr')) 'TestDcu.dpr'
+        if (!(Test-Path -LiteralPath "$dir\TestDcu.exe" -PathType Leaf)) { throw 'TestDcu.exe ausente' }
+        Invoke-Tool "$dir\TestDcu.exe" @() 'TestDcu.exe'
+    } finally {
+        Pop-Location
+        $env:BDS = $previousBds
+        $env:PATH = $previousPath
+    }
+}
+
 function Publish-Output($target,$out,$from,$retain,$stamp) {
     $parent = Split-Path $out
     if ((Test-LinkedItem $parent) -or (Test-LinkedItem $out)) { throw "Destino redirecionado: $out" }
@@ -305,6 +388,7 @@ function Publish-Output($target,$out,$from,$retain,$stamp) {
             if (!(Test-Path -LiteralPath "$from\$name" -PathType Leaf)) { throw "Arquivo ausente: $name" }
             Copy-Item -LiteralPath "$from\$name" -Destination $stage
         }
+        Test-DcuConsumer $target $stage
         Set-Content -LiteralPath "$stage\compiler.txt" -Value $stamp -Encoding ASCII
         $existing = Test-Path -LiteralPath $out
         [IO.Directory]::CreateDirectory($out) | Out-Null
@@ -374,6 +458,7 @@ try {
         $targets = @(Get-DelphiTargets | Where-Object { $_.Id -in $ids })
         if ($targets.Count -ne $ids.Count) { throw "IDE nao localizada: $Selection. Verifique a pasta manualmente." }
     }
+    if ($WithSources -and $Prebuilt) { throw "Pacote binario sem fontes." }
     if (!$Prebuilt) {
         if (!(Test-Path -LiteralPath $Source)) { $Source = Join-Path $PSScriptRoot '..\delphi' }
         $Source = (Resolve-Path -LiteralPath $Source).ProviderPath
