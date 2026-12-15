@@ -77,7 +77,6 @@ def bundle(label, patterns):
                 ".exe", ".ps1", ".sh", ".nsi", ".yml",
                 ".pas", ".dfm", ".dcr",
                 ".dpk",
-                ".inc",
                 ".dpr",
                 ".json",
                 ".md",
@@ -96,7 +95,7 @@ def bundle(label, patterns):
             if rel.suffix == "" and p.name not in ("LICENSE", ".gitignore", ".gitattributes", "Dockerfile", "VERSION"):
                 continue
             buf = p.read_bytes()
-            if rel.suffix in (".pas", ".dfm", ".dpr", ".inc", ".dpk"):
+            if rel.suffix in (".pas", ".dfm", ".dpr", ".dpk"):
                 buf = buf.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             assert (
                 b"-----BEGIN " + b"PRIVATE KEY" not in buf

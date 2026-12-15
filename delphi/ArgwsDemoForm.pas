@@ -42,8 +42,8 @@ type
   end;
 
 implementation
+uses ArgwsExamples;
 {$R *.dfm}
-{$I Argws.Examples.inc}
 
 function Pretty(Node:TBankNode; Depth:Integer):string;
 var I:Integer; Prefix:string;

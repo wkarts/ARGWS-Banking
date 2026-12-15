@@ -95,6 +95,21 @@ public class MockCompiler {
         if (File.Exists(Path.Combine(Environment.GetEnvironmentVariable("BDS"), "broken"))) {
             Console.WriteLine("Fatal E9999 falha de teste"); return 1;
         }
+        string home = Environment.GetEnvironmentVariable("BDS");
+        if(target=="TestDcu.dpr") {
+            if(!File.Exists(target) || Directory.GetFiles(".","*.pas").Length!=0 ||
+                Directory.GetFiles(".","*.inc").Length!=0 || Array.Exists(args,x=>x.StartsWith("-I"))) return 15;
+            foreach(string unit in new string[]{"ArgwsBanking","ArgwsJson","ArgwsAccountEditor"})
+                if(!File.Exists(unit+".dcu")) return 16;
+            if(File.Exists(Path.Combine(home,"failConsumer"))) { Console.WriteLine("Fatal E9998 DCU"); return 17; }
+            File.Copy(typeof(MockCompiler).Assembly.Location,"TestDcu.exe");
+            File.WriteAllText(Path.Combine(home,"consumer"),"ok");
+            return 0;
+        }
+        string mode = File.Exists(Path.Combine(home,"sources")) ? "+" : "-";
+        foreach(string flag in new string[]{"-$D","-$L","-$Y"})
+            if(Array.IndexOf(args,flag+mode)<0) return 18;
+        if(!File.Exists("ArgwsExamples.pas") || File.ReadAllText("ArgwsBanking.pas").Contains(".inc}")) return 19;
         if(!File.Exists("ArgwsPalette.dcr") || !File.ReadAllText("ArgwsRegister.pas").Contains("ArgwsPalette.dcr")) return 13;
         if(!File.Exists("ArgwsDemoForm.dfm") || !File.Exists(target)) return 10;
         string output = Array.Find(args, x => x.StartsWith("-E")).Substring(2);
@@ -147,6 +162,7 @@ try {
     Invoke-Setup 0
     if (@($old | Where-Object { Test-Path $_ }).Count) { throw 'Pastas antigas restantes' }
     if (!(Test-Path "$other\ArgwsBankingD.bpl")) { throw 'Arquitetura nao selecionada removida' }
+    if (!(Test-Path "$root\consumer")) { throw 'Teste de DCU sem fontes nao foi executado' }
     if (!(Test-Path "$root\palette")) { throw 'Teste de icones nao executado' }
     if ((Get-Item $legacy.Key).GetValue($legacy.Bpl)) { throw 'Registro antigo restante' }
     $files = @(Get-ChildItem -LiteralPath $app -Recurse -File)
@@ -161,6 +177,13 @@ try {
     if ((Get-Item "$key\Library\Win32").GetValue('Search Path') -ne "original;$(Split-Path $bpl)") { throw 'Library Path' }
     if (!(Test-Path "$(Split-Path $bpl)\ArgwsAccountEditor.dcu")) { throw 'Falta editor VCL' }
     if ((Get-Content "$root\selftest" -Raw) -like "$app\*") { throw 'Teste dentro do diretorio de instalacao' }
+    Set-Content $bpl 'installed'
+    Set-Content "$root\failConsumer" 'fail'
+    Invoke-Setup 1
+    if ((Get-Content "$app\result.ini" -Raw) -notmatch 'E9998' -or (Get-Content $bpl -Raw).Trim() -ne 'installed') {
+        throw 'Erro de consumo dos DCUs ignorado ou versao anterior alterada'
+    }
+    Remove-Item "$root\failConsumer"
     Set-Content "$root\failVcl" 'fail'
     Invoke-Setup 1
     if ((Get-Content "$app\result.ini" -Raw) -notmatch 'codigo 7') { throw 'Resultado VCL ignorado' }
@@ -176,8 +199,19 @@ try {
     try { Invoke-Setup 1 } finally { Remove-Item "$app\registered.json.tmp" -Force }
     if ((Get-Content $bpl -Raw).Trim() -ne 'rollback') { throw 'Falha na restauracao do BPL' }
     if ((Get-Item "$key\Known Packages").GetValue($bpl) -ne 'ARGWS Banking') { throw 'Falha na restauracao do registro' }
+    $sourceDir = (Resolve-Path ./delphi).Path
+    Set-Content "$root\sources" 'yes'
+    New-ItemProperty -LiteralPath $legacy.Library -Name 'Browsing Path' -Value 'custom' | Out-Null
+    foreach ($pass in 1,2) {
+        & powershell.exe -NoProfile -File "$app\Delphi.ps1" -Action Install -Selection 37-Win32 -LibraryPath -WithSources -Source $sourceDir
+        if ($LASTEXITCODE -or (Get-Item $legacy.Library).GetValue('Browsing Path') -ne "custom;$sourceDir") {
+            throw 'Navegacao dos fontes ausente ou duplicada'
+        }
+    }
+    Remove-Item "$root\sources"
     Set-Content "$app\compiled\37-Win32\usuario.ini" 'preserve'
     Invoke-Setup 0
+    if ((Get-Item $legacy.Library).GetValue('Browsing Path') -ne 'custom') { throw 'Browsing Path nao restaurado' }
     if ((Get-Content $bpl -Raw).Trim() -ne 'mock') { throw 'BPL nao foi atualizado' }
     if (@(Get-ChildItem "$app\compiled" -Directory -Filter '37-Win32*').Count -ne 1) { throw 'Pastas duplicadas' }
     if ((Get-Item "$key\Known Packages").ValueCount -ne 1 -or
