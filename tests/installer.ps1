@@ -78,7 +78,13 @@ using System;
 using System.IO;
 public class MockCompiler {
     public static int Main(string[] args) {
-        if(args.Length==0 || args[0]=="/selftest") return 0;
+        if(args.Length==0) return 0;
+        if(args[0]=="/selftest") {
+            System.Threading.Thread.Sleep(400);
+            string root = Environment.GetEnvironmentVariable("BDS");
+            File.WriteAllText(Path.Combine(root,"selftest"),typeof(MockCompiler).Assembly.Location);
+            return File.Exists(Path.Combine(root,"failVcl")) ? 7 : 0;
+        }
         string target = args[args.Length-1];
         if (File.Exists(Path.Combine(Environment.GetEnvironmentVariable("BDS"), "broken"))) {
             Console.WriteLine("Fatal E9999 falha de teste"); return 1;
@@ -90,7 +96,7 @@ public class MockCompiler {
         else {
             File.WriteAllText(Path.Combine(output,Path.ChangeExtension(target,"bpl")),"mock");
             File.WriteAllText(Path.Combine(output,Path.ChangeExtension(target,"dcp")),"mock");
-            foreach(string name in new string[]{"ArgwsBanking.dcu","ArgwsJson.dcu"}) File.WriteAllText(Path.Combine(output,name),"mock");
+            foreach(string name in new string[]{"ArgwsBanking.dcu","ArgwsJson.dcu","ArgwsAccountEditor.dcu"}) File.WriteAllText(Path.Combine(output,name),"mock");
         }
         return 0;
     }
@@ -116,6 +122,12 @@ try {
     $bpl=$registered[0].Bpl
     if (!(Test-Path $bpl) -or (Get-Item "$key\Known Packages").GetValue($bpl) -ne 'ARGWS Banking') { throw 'Registro ausente' }
     if ((Get-Item "$key\Library\Win32").GetValue('Search Path') -ne "original;$(Split-Path $bpl)") { throw 'Library Path' }
+    if (!(Test-Path "$(Split-Path $bpl)\ArgwsAccountEditor.dcu")) { throw 'Falta editor VCL' }
+    if ((Get-Content "$root\selftest" -Raw) -like "$app\*") { throw 'Teste dentro do diretorio de instalacao' }
+    Set-Content "$root\failVcl" 'fail'
+    Invoke-Setup 1
+    if ((Get-Content "$app\result.ini" -Raw) -notmatch 'codigo 7') { throw 'Resultado VCL ignorado' }
+    Remove-Item "$root\failVcl"
     Set-Content "$root\broken" 'fail'
     Invoke-Setup 1
     if ((Get-Content "$app\result.ini" -Raw) -notmatch 'E9999') { throw 'Erro do compilador perdido' }

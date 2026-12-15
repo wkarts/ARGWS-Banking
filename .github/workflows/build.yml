@@ -61,6 +61,10 @@ jobs:
           ../build/TestComponent
           fpc -Mdelphi -B -gh -FU../build -FE../build TestManager.dpr
           ../build/TestManager
+          for mode in delphi delphiunicode; do
+            fpc -M$mode -B -gh -FU../build -FE../build TestAccounts.dpr
+            ../build/TestAccounts
+          done
           fpc -Mdelphiunicode -B -gh -FU../build -FE../build TestBanking.dpr
           ../build/TestBanking
           fpc -Mdelphi -B -FU../build -FE../build DemoBanking.dpr

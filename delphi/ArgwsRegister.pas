@@ -14,11 +14,10 @@ type
   end;
 
 procedure TBankEditor.Edit;
-var Demo:TBankingDemo; Accounts:TAccountsDemo;
+var Demo:TBankingDemo;
 begin
   if Component is TArgwsBankingManager then begin
-    Accounts:=TAccountsDemo.Create(nil);
-    try Accounts.ShowModal; finally Accounts.Free; end;
+    TArgwsBankingManager(Component).EditAccounts;
     Exit;
   end;
   Demo:=TBankingDemo.Create(nil);
@@ -26,11 +25,22 @@ begin
 end;
 
 function TBankEditor.GetVerbCount:Integer;
-begin Result:=1; end;
+begin Result:=2; end;
 function TBankEditor.GetVerb(Index:Integer):string;
-begin Result:='Abrir demonstracao VCL do ARGWS Banking'; end;
+begin
+  if Index=1 then Result:='Simular cobrancas com contas ficticias'
+  else if Component is TArgwsBankingManager then Result:='Gerenciar contas e meios de cobranca...'
+  else Result:='Abrir demonstracao VCL do ARGWS Banking';
+end;
 procedure TBankEditor.ExecuteVerb(Index:Integer);
-begin if Index=0 then Edit; end;
+var Accounts:TAccountsDemo;
+begin
+  if Index=0 then Edit
+  else if Index=1 then begin
+    Accounts:=TAccountsDemo.Create(nil);
+    try Accounts.ShowModal; finally Accounts.Free; end;
+  end;
+end;
 procedure Register;
 begin
   RegisterComponents('ARGWS', [TArgwsBanking, TArgwsBankingManager]);

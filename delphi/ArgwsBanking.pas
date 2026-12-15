@@ -33,6 +33,7 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure Configure(const ConfigJSON: string);
+    procedure TestConnection;
     function Execute(const Operation, DataJSON: string; const Key: string = ''): string;
     function SupportsOperation(const Operation: string): Boolean;
     property Mode: string read GetMode;
@@ -48,11 +49,15 @@ type
   TArgwsBankingManager = class(TComponent)
   private
     FAccounts, FDefaults, FPins: TStringList;
-    FMode, FDirectory: string;
+    FMode, FDirectory, FAccountsFile: string;
+    FAutoLoadAccounts:Boolean;
+    procedure ApplyBook(const Data, Previous: string; Save: Boolean);
     function IndexOfAccount(const Id:string):Integer;
     function SelectAccount(const Channel, Id:string):Integer;
     procedure Pin(const Key, Target:string);
     procedure SetDirectory(const Value:string);
+  protected
+    procedure Loaded; override;
   public
     constructor Create(AOwner:TComponent); override;
     destructor Destroy; override;
@@ -62,11 +67,23 @@ type
     function Accounts:string;
     function Charge(const Channel,DataJSON,Key:string; const Account:string=''):string;
     property RouteDirectory:string read FDirectory write SetDirectory;
+    function AccountPath:string;
+    function ReadBook:string;
+    procedure LoadAccounts;
+    procedure SaveAccounts(const Data, Previous:string);
+    procedure CheckAccount(const RowJSON, Environment:string; Online:Boolean);
+    function ResolveAccount(const Channel:string; const Id:string=''):string;
+    {$IFDEF MSWINDOWS}
+    function EditAccounts:Boolean;
+    {$ENDIF}
+  published
+    property AutoLoadAccounts:Boolean read FAutoLoadAccounts write FAutoLoadAccounts default False;
+    property AccountsFile:string read FAccountsFile write FAccountsFile;
   end;
 
 implementation
 
-uses StrUtils, DateUtils {$IFDEF MSWINDOWS}, Windows, ActiveX, ComObj, Variants{$ENDIF};
+uses StrUtils, DateUtils {$IFDEF MSWINDOWS}, Windows, ActiveX, ComObj, Variants, ArgwsAccountEditor{$ENDIF};
 
 {$I Argws.Catalog.inc}
 
@@ -265,18 +282,24 @@ begin
 end;
 
 function Cursor(const URL:string):string;
-var S:string; U:UTF8String; I:Integer;
+var S:string; U:UTF8String; I,N:Integer;
 begin
   Result:=''; S:=StringReplace(URL,'?','&',[]);
   I:=Pos('&after=',S); if I=0 then Exit;
-  Delete(S,1,I+6); I:=1; U:='';
+  Delete(S,1,I+6); I:=1; N:=0; SetLength(U,Length(S));
   while (I<=Length(S)) and (S[I]<>'&') do begin
+    Inc(N);
     if S[I]='%' then begin
-      U:=U+AnsiChar(StrToInt('$'+Copy(S,I+1,2))); Inc(I,2);
-    end else if S[I]='+' then U:=U+' ' else U:=U+AnsiChar(S[I]);
+      U[N]:=AnsiChar(StrToInt('$'+Copy(S,I+1,2))); Inc(I,2);
+    end else if S[I]='+' then U[N]:=' ' else U[N]:=AnsiChar(S[I]);
     Inc(I);
   end;
+  SetLength(U,N);
+  {$IFDEF UNICODE}
+  Result:=UTF8ToString(U);
+  {$ELSE}
   Result:=string(UTF8Decode(U));
+  {$ENDIF}
 end;
 
 function Summary(const Op:string; Data:TBankNode):TBankNode;
@@ -400,6 +423,7 @@ begin
     finally Args.Free; end;
     try Token := R.Get('apiKey'); finally R.Free; end;
     Check(Token<>'','TOKEN_INVALIDO');
+    if Verb='AUTH' then begin Result:=nil; Exit; end;
     Result := HTTP(Verb,Base+Path+Query,'','X-API-KEY',Token,Payload,'',False,FTimeout); Exit;
   end;
   Cert := C.Get('windows_cert');
@@ -448,6 +472,7 @@ begin
   R := HTTP('POST',Auth,Cert,H,V,Body,'',C.Flag('form'),FTimeout);
   try Token := R.Get('access_token'); finally R.Free; end;
   Check(Token<>'','TOKEN_INVALIDO');
+  if Verb='AUTH' then begin Result:=nil; Exit; end;
   H:=''; V:=''; QS:=Query; KeyName:='';
   if Bank='bb' then begin
     if QS='' then QS:='?' else QS:=QS+'&';
@@ -658,4 +683,5 @@ end;
 
 {$I Argws.Operations.inc}
 {$I Argws.Manager.inc}
+{$I Argws.AccountStore.inc}
 end.

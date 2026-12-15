@@ -1,7 +1,8 @@
 package ArgwsBankingR;
 {$RUNONLY}
-requires rtl;
+requires rtl, vcl;
 contains
+  ArgwsAccountEditor in 'ArgwsAccountEditor.pas',
   ArgwsJson in 'ArgwsJson.pas',
   ArgwsBanking in 'ArgwsBanking.pas';
 end.

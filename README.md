@@ -12,13 +12,13 @@ Baixe a [última versão estável](https://github.com/wkarts/ARGWS-Banking/relea
 |---|---|---|
 | Delphi 7 a 13, Windows nativo (alvo) | `delphi/` com TArgwsBanking, projetos DPK e catálogo incorporado | Abra `delphi/DemoVCL.dpr` ou dê dois cliques no componente |
 | PHP 8.1+ de 64 bits | Composer `argws/banking` em `php/` ou cópia pronta em `examples/php/vendor/` | `php examples/php/demo.php` |
-| Python 3.10+ | Wheel em `dist/` ou pacote-fonte em `python/` | `python -m pip install dist/argws_banking-0.4.0-py3-none-any.whl` e `python examples/demo.py` |
+| Python 3.10+ | Wheel em `dist/` ou pacote-fonte em `python/` | `python -m pip install dist/argws_banking-0.5.0-py3-none-any.whl` e `python examples/demo.py` |
 
 O construtor sem configuração ativa a demonstração local. Os valores e endereços retornados nessa modalidade são fictícios. As 81 operações incluem consultas, cobranças, controle de autorização e cancelamentos. A disponibilidade real varia por banco, credenciamento e produto. As APIs dos parceiros exigem internet e credenciais. A simulação funciona offline depois da instalação.
 
 ## Multicontas
 
-Cadastre várias contas por banco com TArgwsBankingManager no Delphi e BankingManager no PHP ou Python. Escolha uma conta por cobrança ou uma padrão para Pix, boleto, crédito, débito e checkout. O [guia de integração](docs/MULTIBANCO.md) mostra as três linguagens. Para testar, abra **Gerenciar contas** no DemoVCL ou execute `php examples/php/contas.php` ou `python examples/contas.py`.
+Cadastre várias contas por banco com TArgwsBankingManager no Delphi e BankingManager no PHP ou Python. Escolha uma conta por cobrança ou uma padrão para Pix, boleto, crédito, débito e checkout. O [guia de integração](docs/MULTIBANCO.md) mostra as três linguagens. No Delphi, dê dois cliques em **TArgwsBankingManager** ou use **Gerenciar contas** no DemoVCL. O formulário permite configurar credenciais por referência, validar, testar a conexão e salvar as contas com os padrões por meio. Para testar PHP ou Python, execute `php examples/php/contas.php` ou `python examples/contas.py`.
 
 ## Um projeto, três distribuições
 

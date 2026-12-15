@@ -42,7 +42,6 @@ type
   end;
 
 implementation
-uses ArgwsAccountsForm;
 {$R *.dfm}
 {$I Argws.Examples.inc}
 
@@ -80,10 +79,10 @@ begin
 end;
 
 procedure TBankingDemo.AccountsClick(Sender:TObject);
-var Demo:TAccountsDemo;
+var Manager:TArgwsBankingManager;
 begin
-  Demo:=TAccountsDemo.Create(nil);
-  try Demo.ShowModal; finally Demo.Free; end;
+  Manager:=TArgwsBankingManager.Create(nil);
+  try Manager.EditAccounts; finally Manager.Free; end;
 end;
 
 procedure TBankingDemo.FormCreate(Sender:TObject);
