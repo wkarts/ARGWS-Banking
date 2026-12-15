@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Detect','Install','Build','Remove')][string]$Action = 'Detect',
-    [string]$Source = (Join-Path $PSScriptRoot 'delphi'),
+    [string]$Source,
     [string]$Inventory, [string]$Selection, [string]$FolderFile, [string]$IdeRoot,
     [switch]$LibraryPath, [switch]$KeepDemo, [string]$Prebuilt
 )
 $ErrorActionPreference = 'Stop'
+if (!$Source) { $Source = Join-Path $PSScriptRoot 'delphi' }
 $log = Join-Path $PSScriptRoot 'installation.log'
 $summary = Join-Path $PSScriptRoot 'result.ini'
 $manifest = Join-Path $PSScriptRoot 'registered.json'

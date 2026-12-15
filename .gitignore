@@ -60,3 +60,6 @@ tmp/
 temp/
 *.tmp
 
+/installer/compiled/
+/installer/registered.json*
+/installer/result.ini

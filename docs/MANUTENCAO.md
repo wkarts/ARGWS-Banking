@@ -24,7 +24,7 @@ A mudança de construtor é intencional. Remova a URL e o token do antigo servi�
 
 Foi usado Python 3.12 em ambiente isolado e PHP 8.4 com Composer. Para reproduzir, instale o wheel e defina PHP_BIN com o caminho absoluto do PHP CLI. Execute `python -m unittest discover -s tests -v`. Os testes que chamam PHP dependem dessa variável. O teste mTLS cria um provedor fictício temporário em loopback e descarta os certificados no final. O simulador de uso normal dispensa qualquer porta.
 
-- As 68 operações de PHP e Python foram chamadas sem acesso à rede no modo de demonstração.
+- As 81 operações de PHP e Python foram chamadas sem acesso à rede no modo de demonstração.
 - A comparação de transportes intercepta as requisições antes do envio e compara caminhos, parâmetros e corpos, incluindo as verificações prévias de boleto e iniciação de pagamento.
 - Testes adicionais exercitam o TLS mútuo com OAuth local em PHP e Python, concorrência, persistência, limites de entrada, repetição após falha e verificação de notificação.
 - O teste estático de Delphi extrai o catálogo compilável e compara todas as declarações e chamadas. O RAD Studio não estava disponível. Os testes com Free Pascal passaram em modo Delphi. A compilação nas IDEs, o registro do componente e a seleção de certificado pelo Windows continuam pendentes. Não houve movimentação financeira, conexão a contas ou homologação externa.

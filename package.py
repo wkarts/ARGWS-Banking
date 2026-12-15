@@ -27,6 +27,7 @@ with zipfile.ZipFile(base / wheel) as w:
 common = [
     "docs/OPERACOES.md",
     "docs/CONFIGURACAO.md",
+    "docs/MULTIBANCO.md",
     "docs/JORNADAS.md",
     "docs/INSTALACAO.md",
     "examples/operacoes.json",

@@ -22,6 +22,7 @@ VIAddVersionKey "LegalCopyright" "Wallace Kleiton"
 VIAddVersionKey "FileDescription" "Componente Delphi e demonstrativo VCL"
 VIAddVersionKey "FileVersion" "${VERSION}"
 ShowInstDetails show
+!ifndef BINDIR
 Var List
 Var Manual
 Var AutoMode
@@ -32,11 +33,14 @@ Var Browse
 Var Library
 Var KeepSources
 Var KeepDemo
+!endif
 Var WithSources
 Var SourceDir
 Var Choice
 Var More
+!ifndef BINDIR
 Var Count
+!endif
 Var TextResult
 !define PS '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File'
 !define MUI_WELCOMEPAGE_TITLE "ARGWS Banking para Delphi"
@@ -122,7 +126,7 @@ Function SelectPage
   ${EndIf}
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateRadioButton} 0 0 100% 12u "IDEs detectadas  •  Clique para marcar ou desmarcar uma ou mais"
+  ${NSD_CreateRadioButton} 0 0 100% 12u "IDEs detectadas  -  Clique para marcar ou desmarcar uma ou mais"
   Pop $AutoMode
   nsDialogs::CreateControl LISTBOX ${__NSD_ListBox_STYLE}|${LBS_MULTIPLESEL}|${WS_HSCROLL} ${__NSD_ListBox_EXSTYLE} 10u 14u 96% 46u ""
   Pop $List
@@ -156,9 +160,9 @@ Function SelectPage
   ${NSD_CreateCheckbox} 0 140u 100% 10u "Adicionar DCUs ao Library Path da IDE selecionada"
   Pop $Library
   ${NSD_Check} $Library
-  ${NSD_CreateCheckbox} 0 129u 52% 10u "Instalar também os fontes"
+  ${NSD_CreateCheckbox} 0 128u 52% 11u "Instalar também os fontes"
   Pop $KeepSources
-  ${NSD_CreateCheckbox} 53% 129u 47% 10u "Manter DemoVCL.exe"
+  ${NSD_CreateCheckbox} 53% 128u 47% 11u "Manter DemoVCL.exe"
   Pop $KeepDemo
   ${NSD_OnClick} $AutoMode Toggle
   ${NSD_OnClick} $ManualMode Toggle

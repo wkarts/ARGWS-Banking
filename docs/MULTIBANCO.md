@@ -1,0 +1,74 @@
+# Perfis multibanco
+
+Crie uma instância por empresa, conta, provedor e ambiente. Dê a cada combinação um identificador profile e um diretório exclusivos. Para mudar de banco use outra instância. Preserve a chave de cada tentativa e concilie o resultado na mesma conta. Uma resposta incerta nunca deve disparar automaticamente nova cobrança em outro provedor.
+
+## Cobertura técnica da versão 0.4
+
+| Perfil | Operações iniciais | Configuração |
+|---|---|---|
+| asaas | Cliente, cobrança Pix, boleto ou cartão de crédito por link, consulta, QR Pix, linha digitável, exclusão | token_env, API v3 |
+| mercado_pago | Checkout Pro por preferência, consulta da preferência e do pagamento | token_env, token TEST- em sandbox |
+| cora | Emissão e consulta de boleto v2 | Integração direta com client_id e mTLS, use UUID na chave de emissão |
+| inter_cobranca | Emissão de cobrança v3 por boleto com Pix e consulta por código de solicitação | OAuth por formulário, mTLS, escopos do produto e conta se aplicável |
+| pix com inter | API Pix v2 | OAuth por formulário, mTLS, account opcional |
+| pix com bb | API Pix v2 do Banco do Brasil | mTLS, Basic, app_key_env para gw-dev-app-key. Informe os endpoints do convênio em sandbox |
+| pix com bradesco | API Pix v2 com OAuth Basic | mTLS e endpoints do produto QR Pix |
+| pix com sicoob | API Pix v2 | mTLS, client_id no formulário e no cabeçalho da API. Informe os endpoints em sandbox se o seu convênio oferecer OAuth e mTLS |
+| pix com caixa | Contrato Pix padrão configurável | Informe base, oauth e auth_style do convênio. Sem endereços predefinidos ou homologação Caixa |
+| pix com efi | Pix, QR, envio e consulta de envio | mTLS e OAuth Basic |
+| efi_contas | Leitura e pagamento de boleto | Contrato separado, apenas live |
+| pix com custom | Outro PSP compatível com o contrato Pix do Banco Central | base, oauth, form e auth_style do PSP, com mTLS |
+| pagbank | Checkout hospedado, cartão de crédito e débito, boleto, consulta e estorno | token_env e liberação de débito |
+| pluggy | Open Finance, contas, extrato, consentimentos e iniciação nos conectores habilitados | client_env e secret_env |
+
+A cobertura depende do produto contratado e dos escopos. Nenhuma integração bancária foi homologada em conta real nesta entrega. A API Pix comum cobre cobranças imediatas e com vencimento, consultas, cancelamento, devolução e webhook conforme o PSP. Os meios apresentados no checkout dependem da adquirente e da conta. Uma preferência criada ou um boleto emitido ainda precisa de confirmação de liquidação.
+
+## Exemplo de configuração
+
+Copie examples/profile.example.json para um diretório protegido. Troque providers pelos objetos necessários. O exemplo abaixo seleciona o Inter para Pix e adiciona Asaas, Mercado Pago e Cora sem exigir Efí. Os campos terminados em _env recebem nomes de variáveis de ambiente. Os certificados PEM servem para PHP e Python. O Delphi usa windows_cert.
+
+```json
+{
+  "pix": {
+    "provider":"inter", "client_env":"INTER_ID", "secret_env":"INTER_SECRET",
+    "cert_env":"INTER_CERT", "key_env":"INTER_KEY",
+    "windows_cert":"CURRENT_USER\\MY\\Certificado Inter",
+    "scope":"cob.read cob.write", "pix_key":"chave-do-recebedor"
+  },
+  "asaas":{"token_env":"ASAAS_TOKEN"},
+  "mercado_pago":{"token_env":"MP_TOKEN"},
+  "cora":{
+    "client_env":"CORA_ID", "cert_env":"CORA_CERT", "key_env":"CORA_KEY",
+    "windows_cert":"CURRENT_USER\\MY\\Certificado Cora"
+  }
+}
+```
+
+Desde a versão 0.4, se usar providers.pix, declare provider explicitamente. Para perfis anteriores da Efí use `"provider":"efi"`. Em perfis com base e oauth manuais, confira os dois domínios HTTPS antes de enviar credenciais. O endereço base inclui o prefixo da versão e termina antes de /cob. O valor de auth_style é basic para HTTP Basic, body para client_id e client_secret no formulário ou client para client_id sem segredo com certificado. As definições embarcadas têm prioridade nos ambientes já mapeados em contract/providers.json. Se o contrato exigir assinatura ou autenticação diferente, é necessário adaptar o transporte.
+
+## Testar sem conta bancária
+
+```php
+$bank = new Argws\Banking\Banking();
+$r = $bank->asaasCobrar([
+    'cliente_id'=>'cus_exemplo', 'meio'=>'PIX', 'valor_centavos'=>15990,
+    'referencia'=>'FAT-120', 'descricao'=>'Mensalidade', 'vencimento'=>'2030-06-10'
+], 'empresa1-FAT-120-asaas');
+echo $r['resumo']['url_pagamento'];
+```
+
+```python
+from argws_banking import Banking
+with Banking() as bank:
+    r = bank.mercado_pago_checkout(referencia="FAT-120", descricao="Mensalidade",
+                                   valor_centavos=15990, chave="empresa1-FAT-120-mp")
+    print(r["resumo"]["url_pagamento"])
+```
+
+Em Delphi, dê dois cliques no componente para explorar os exemplos com os mesmos nomes do catálogo. Para produção use os métodos tipados da unit ArgwsBanking. Não armazene credenciais no DFM e não exponha o método Execute a uma entrada arbitrária de usuário.
+
+## Referências de implementação
+
+- [API Pix do Banco Central](https://github.com/bacen/pix-api), [Banco do Brasil](https://www.bb.com.br/site/developers/api-pix/), [Bradesco](https://www.solucoesderh.bradesco.com.br/pix/assets/docs/api_pix_200.pdf), [Sicoob](https://developers.sicoob.com.br/), [Inter](https://developers.inter.co/).
+- [Asaas](https://docs.asaas.com/), [Cora](https://developers.cora.com.br/), [Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/overview).
+- Confira também os manuais do seu contrato e os limites para emissão de tokens. Reutilize a mesma instância por conta. O transporte Delphi ainda solicita token em cada operação com OAuth.

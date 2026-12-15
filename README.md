@@ -10,11 +10,11 @@ Baixe a [última versão estável](https://github.com/wkarts/ARGWS-Banking/relea
 
 | Plataforma | Pacote de instalação | Primeira execução local |
 |---|---|---|
-| Delphi 7 a 13, Windows nativo (alvo) | `delphi/` com TArgwsBanking, projetos DPK e catálogo incorporado | Abra e compile `delphi/DemoBanking.dpr` |
+| Delphi 7 a 13, Windows nativo (alvo) | `delphi/` com TArgwsBanking, projetos DPK e catálogo incorporado | Abra `delphi/DemoVCL.dpr` ou dê dois cliques no componente |
 | PHP 8.1+ de 64 bits | Composer `argws/banking` em `php/` ou cópia pronta em `examples/php/vendor/` | `php examples/php/demo.php` |
 | Python 3.10+ | Wheel em `dist/` ou pacote-fonte em `python/` | `python -m pip install dist/argws_banking-0.4.0-py3-none-any.whl` e `python examples/demo.py` |
 
-O construtor sem configuração ativa a demonstração local. Os valores e endereços retornados nessa modalidade são fictícios. As 68 operações incluem consultas, cobranças, controle de autorização e cancelamentos. A disponibilidade real varia por banco, credenciamento e produto. As APIs dos parceiros exigem internet e credenciais. A simulação funciona offline depois da instalação.
+O construtor sem configuração ativa a demonstração local. Os valores e endereços retornados nessa modalidade são fictícios. As 81 operações incluem consultas, cobranças, controle de autorização e cancelamentos. A disponibilidade real varia por banco, credenciamento e produto. As APIs dos parceiros exigem internet e credenciais. A simulação funciona offline depois da instalação.
 
 ## Um projeto, três distribuições
 
@@ -24,19 +24,23 @@ A pasta `contract/` define os métodos, campos, rotas, exemplos e corpos HTTP co
 |---|---|---|
 | Open Finance | Conexões, consentimentos, contas, extrato, saldos, cartões, faturas, investimentos, empréstimos | Pluggy |
 | Iniciação de pagamentos | Pix por link ou QR, intenção, agendamentos e Pix Automático | Pluggy |
-| Cobrança Pix | Imediata, vencimento, cancelamento, recebimentos e devolução | Efí ou PSP compatível |
+| Cobrança Pix | Imediata, vencimento, cancelamento, recebimentos e devolução | Efí, Inter, BB, Sicoob, Bradesco ou PSP configurável |
 | Envio de Pix e pagamento de contas | Pix por chave, leitura e pagamento de boleto com conferência de valor | Efí |
-| Boleto | Emissão, linha digitável, consulta e cancelamento conforme produto | PagBank ou Pluggy Boleto |
+| Boleto | Emissão, linha digitável, consulta e cancelamento conforme produto | PagBank, Pluggy Boleto, Asaas, Inter ou Cora |
 | Crédito, débito, boleto e Pix por link | Checkout hospedado, parcelamento de crédito, consulta e estorno | PagBank |
 
 A integração Open Finance utiliza o parceiro Pluggy. PagBank e as APIs do PSP complementam o serviço para adquirência, boleto e Pix. A SDK não implementa credenciamento FAPI de participante direto. Para cartões, o consumidor informa os dados no checkout do provedor. Débito requer aprovação do PagBank.
 
+A versão 0.4 inclui cobrança v3 do Asaas, checkout do Mercado Pago e perfis de Pix configuráveis, inclusive para convênios da Caixa compatíveis com a API Pix padrão. Em perfis legados da Efí, declare explicitamente `providers.pix.provider` como `efi`.
+
 ## Documentação
+
+- [Cobertura por banco, credenciais e migração](docs/MULTIBANCO.md)
 
 - [Instalação por linguagem](docs/INSTALACAO.md)
 - [Configuração e segurança](docs/CONFIGURACAO.md)
 - [Exemplos de jornadas financeiras](docs/JORNADAS.md)
-- [Lista dos 68 métodos](docs/OPERACOES.md) e [exemplos JSON](examples/operacoes.json)
+- [Lista dos 81 métodos](docs/OPERACOES.md) e [exemplos JSON](examples/operacoes.json)
 - [Manutenção, testes e migração](docs/MANUTENCAO.md)
 
-PHP e Python foram executados com simulação, testes de contrato e mTLS local. Os 68 casos de TestBanking.dpr rodaram em Free Pascal no modo Delphi. A compilação com cada IDE e o transporte WinHTTP ainda precisam de validação no Windows. As integrações bancárias aguardam homologação com cada provedor.
+PHP e Python foram executados com simulação, testes de contrato e mTLS local. Os 81 casos de TestBanking.dpr rodaram em Free Pascal no modo Delphi. A compilação com cada IDE e o transporte WinHTTP ainda precisam de validação no Windows. As integrações bancárias aguardam homologação com cada provedor.
