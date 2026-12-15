@@ -2018,7 +2018,7 @@
         },
         "txid": {
           "default": null,
-          "pattern": "^[a-zA-Z0-9]{26,35}$",
+          "pattern": "^[0-9A-Za-z]{1,35}$",
           "type": "string",
           "maxLength": 255,
           "minLength": 1

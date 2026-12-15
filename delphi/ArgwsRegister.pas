@@ -30,7 +30,7 @@ function TBankEditor.GetVerb(Index:Integer):string;
 begin
   if Index=1 then Result:='Simular cobrancas com contas ficticias'
   else if Component is TArgwsBankingManager then Result:='Gerenciar contas e meios de cobranca...'
-  else Result:='Abrir demonstracao VCL do ARGWS Banking';
+  else Result:='Abrir simulador banc'#225'rio';
 end;
 procedure TBankEditor.ExecuteVerb(Index:Integer);
 var Accounts:TAccountsDemo;

@@ -4,7 +4,7 @@ Unicode true
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !ifndef VERSION
-!define VERSION "0.5.0"
+!define VERSION "0.6.0"
 !endif
 Name "ARGWS Banking para Delphi ${VERSION}"
 !ifdef BINDIR
@@ -336,6 +336,7 @@ clean:
   Delete "$INSTDIR\delphi\ArgwsAccountsForm.dfm"
   Delete "$INSTDIR\delphi\TestManager.dpr"
   Delete "$INSTDIR\delphi\Argws.Manager.inc"
+  Delete "$INSTDIR\delphi\Argws.PixLocal.inc"
   Delete "$INSTDIR\delphi\Argws.AccountStore.inc"
   Delete "$INSTDIR\delphi\ArgwsAccountEditor.pas"
   Delete "$INSTDIR\delphi\TestAccounts.dpr"

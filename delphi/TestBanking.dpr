@@ -65,11 +65,11 @@ begin
       'ua":"Rua Exemplo","numero":"10","bairro":"Centro","cidade":"Salvador","uf":"BA","cep":"40000000"}}}', 'teste-00000000000-emitir_boleto_bancario'));
     Verify('boleto_bancario', Bank.BoletoBancario('{"id":"00000000-0000-4000-8000-000000000001"}'));
     Verify('cancelar_boleto_bancario', Bank.CancelarBoletoBancario('{"id":"00000000-0000-4000-8000-000000000001","confirmar":true}', 'teste-00000000000-cancelar_boleto_bancario'));
-    Verify('cobrar_pix', Bank.CobrarPix('{"txid":"ARGWS00000000000000000000001","valor_centavos":15990,"descricao":"Mensalidade escolar"}', 'teste-00000000000-cobrar_pix'));
-    Verify('cobrar_pix_vencimento', Bank.CobrarPixVencimento('{"txid":"ARGWS00000000000000000000001","valor_centavos":15990,"descricao":"Mensalidade escolar","vencimento":"2030-06-10' +
+    Verify('cobrar_pix', Bank.CobrarPix('{"txid":"VENDA00000000000000000000001","valor_centavos":15990,"descricao":"Mensalidade escolar"}', 'teste-00000000000-cobrar_pix'));
+    Verify('cobrar_pix_vencimento', Bank.CobrarPixVencimento('{"txid":"VENDA00000000000000000000001","valor_centavos":15990,"descricao":"Mensalidade escolar","vencimento":"2030-06-10' +
       '","devedor":{"nome":"Cliente Exemplo","documento":"00000000000"}}', 'teste-00000000000-cobrar_pix_vencimento'));
-    Verify('cobranca_pix', Bank.CobrancaPix('{"txid":"ARGWS00000000000000000000001"}'));
-    Verify('cancelar_pix', Bank.CancelarPix('{"txid":"ARGWS00000000000000000000001","confirmar":true}', 'teste-00000000000-cancelar_pix'));
+    Verify('cobranca_pix', Bank.CobrancaPix('{"txid":"VENDA00000000000000000000001"}'));
+    Verify('cancelar_pix', Bank.CancelarPix('{"txid":"VENDA00000000000000000000001","confirmar":true}', 'teste-00000000000-cancelar_pix'));
     Verify('pix_recebidos', Bank.PixRecebidos('{"inicio":"2026-01-01T00:00:00Z","fim":"2026-01-02T00:00:00Z"}'));
     Verify('pix_recebido', Bank.PixRecebido('{"e2eid":"E12345678202612140000Abcdefg1234"}'));
     Verify('devolver_pix', Bank.DevolverPix('{"e2eid":"E12345678202612140000Abcdefg1234","devolucao_id":"Devolucao001","valor_centavos":15990,"confirmar":true}', 'teste-00000000000-devolver_pix'));

@@ -14,6 +14,14 @@ type
   TArgwsOperationEvent = procedure(Sender: TObject; const Operation: string) of object;
   TArgwsErrorEvent = procedure(Sender: TObject; const Operation, ErrorText: string; Status: Integer) of object;
 
+  TArgwsPixLocal = class
+  private
+    FKey,FName,FCity:string;
+  public
+    constructor Create(const ChavePix,Nome,Cidade:string);
+    function CopiaCola(ValorCentavos:Int64; const TxId:string):string;
+  end;
+
   TArgwsBanking = class(TComponent)
   private
     FConfig, FCatalog: TBankNode;
@@ -65,6 +73,7 @@ type
     procedure SetEnabled(const Id:string; Enabled:Boolean);
     procedure SetDefault(const Channel,Id:string);
     function Accounts:string;
+    function PixCopiaCola(ValorCentavos:Int64; const TxId:string; const Account:string=''):string;
     function Charge(const Channel,DataJSON,Key:string; const Account:string=''):string;
     property RouteDirectory:string read FDirectory write SetDirectory;
     function AccountPath:string;
@@ -682,6 +691,7 @@ begin
 end;
 
 {$I Argws.Operations.inc}
+{$I Argws.PixLocal.inc}
 {$I Argws.Manager.inc}
 {$I Argws.AccountStore.inc}
 end.

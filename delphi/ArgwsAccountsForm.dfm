@@ -1,7 +1,7 @@
 object AccountsDemo: TAccountsDemo
   Left = 0
   Top = 0
-  Caption = 'ARGWS Banking | Gerenciamento de contas'
+  Caption = 'Simula'#231#227'o de contas e cobran'#231'as'
   ClientHeight = 504
   ClientWidth = 840
   Color = 16316150

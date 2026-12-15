@@ -7,6 +7,7 @@ from .operations import Operations
 from .adapters import prepare, normalize, ensure, validate, proof, get, Error as BankingError
 from .ledger import Ledger
 from .remote import Remote
+from .pix_local import PixLocal
 
 CATALOG = json.loads(Path(__file__).with_name("contract.json").read_text(encoding="utf-8"))
 

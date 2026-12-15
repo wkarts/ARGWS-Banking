@@ -82,6 +82,20 @@ begin
       Validate('pluggy','"boleto":"emitir_boleto_bancario"',OAuth,'live');
       Validate('asaas',Asaas,Token);
       Validate('pagbank',Card+',"boleto":"link_boleto"',Token);
+      M.AccountsFile:=M.AccountPath+'.pix';
+      try
+        Data:='{"version":1,"mode":"live","live_confirm":"AUTORIZAR_PRODUCAO","accounts":['+
+          Entry('pix01','pix_local','"pix":"pix_copia_cola"','"pix_key":"loja@example.com","merchant":"Loja","city":"Salvador"')+
+          '],"defaults":{"pix":"pix01"}}';
+        M.SaveAccounts(Data,''); M.LoadAccounts;
+        Must(Pos('PEDIDO123',M.PixCopiaCola(120,'PEDIDO123'))>0,'Pix local');
+        M.SetEnabled('pix01',False);
+        RejectPix;
+      finally
+        DeleteFile(M.AccountPath);
+        RemoveDir(M.AccountPath+'.data');
+        M.AccountsFile:=Copy(M.AccountPath,1,Length(M.AccountPath)-4);
+      end;
       M.SaveAccounts(Book,'');
       Old:=M.ReadBook;
       M.LoadAccounts;

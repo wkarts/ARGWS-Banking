@@ -72,14 +72,14 @@ begin
   Check(OneOf(Env,['sandbox','live']),'AMBIENTE_INVALIDO');
   Bank:=Row.Get('bank');
   Token:=OneOf(Bank,['asaas','mercado_pago','pagbank']);
-  Check(Token or OneOf(Bank,['bb','bradesco','caixa','inter','sicoob','cora','efi','pluggy','custom']),'BANCO_INVALIDO');
+  Check(Token or OneOf(Bank,['bb','bradesco','caixa','inter','sicoob','cora','efi','pluggy','custom','pix_local']),'BANCO_INVALIDO');
   Routes:=Row.Find('routes');
   Check((Routes<>nil) and (Routes.Kind=bkObject) and (Routes.Count>0),'SELECIONE_UM_MEIO');
   Settings:=Row.Find('settings');
   Check((Settings<>nil) and (Settings.Kind=bkObject),'CONFIGURACAO_INVALIDA');
   for I:=0 to Settings.Count-1 do begin
     Name:=Settings.Key(I); Value:=Settings.Item(I).Text;
-    Check(OneOf(Name,['token_env','client_env','secret_env','app_key_env','pix_key','account',
+    Check(OneOf(Name,['token_env','client_env','secret_env','app_key_env','pix_key','account','merchant','city',
       'scope','windows_cert','base','oauth','auth_style','webhook','redirect'])
       and (Settings.Item(I).Kind=bkString) and (Length(Value)<=1024)
       and (Pos(#0,Value)=0) and (Pos(#10,Value)=0) and (Pos(#13,Value)=0),'CAMPO_INVALIDO');
@@ -94,7 +94,10 @@ begin
   else Check((Settings.Find('oauth')=nil) and (Settings.Find('base')=nil),'ENDPOINT_FIXO');
   Style:=Settings.Get('auth_style','basic');
   Check(OneOf(Style,['client','basic','body']),'OAUTH_INVALIDO');
-  if Token then EnvField('token_env')
+  if Bank='pix_local' then begin
+    Check((Settings.Count=3) and (Routes.Count=1) and (Routes.Get('pix')='pix_copia_cola'),'ROTA_INVALIDA');
+  end
+  else if Token then EnvField('token_env')
   else begin
     EnvField('client_env');
     if not (OneOf(Bank,['cora','sicoob']) or
@@ -119,7 +122,7 @@ begin
     Config.Put('scopes',ParseBankJSON('["ler","cobrar"]'));
     Providers:=TBankNode.Create(bkObject);
     Config.Put('providers',Providers);
-    if Token or OneOf(Bank,['pluggy','cora']) then AddProvider(Bank)
+    if Token or OneOf(Bank,['pluggy','cora','pix_local']) then AddProvider(Bank)
     else begin
       if Pix then AddProvider('pix');
       if (Bank='inter') and Boleto then AddProvider('inter_cobranca');
@@ -139,7 +142,10 @@ begin
       Config:=BookConfig(Row,Environment,Temp.RouteDirectory);
       Temp.RegisterAccount(Row.Get('id'),Row.Find('routes').JSON,Config);
       Client:=TManagedBank(Temp.FAccounts.Objects[0]).Client;
-      if Online then Client.TestConnection;
+      if Online then begin
+        Check(Row.Get('bank')<>'pix_local','PIX_SEM_CONEXAO');
+        Client.TestConnection;
+      end;
     finally Row.Free; end;
   finally Temp.Free; end;
 end;

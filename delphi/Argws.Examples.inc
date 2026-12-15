@@ -47,11 +47,11 @@ begin
   Result := Result + 'Rua Exemplo","numero":"10","bairro":"Centro","cidade":"Salvador","uf":"BA","cep":"40000000"}}},"adaptador":"pluggy"},"boleto_bancario":{"php":"boletoBancario","';
   Result := Result + 'delphi":"BoletoBancario","escrita":false,"dados":{"id":"00000000-0000-4000-8000-000000000001"},"adaptador":"pluggy"},"cancelar_boleto_bancario":{"php":"cancelar';
   Result := Result + 'BoletoBancario","delphi":"CancelarBoletoBancario","escrita":true,"dados":{"id":"00000000-0000-4000-8000-000000000001","confirmar":true},"adaptador":"pluggy"},"c';
-  Result := Result + 'obrar_pix":{"php":"cobrarPix","delphi":"CobrarPix","escrita":true,"dados":{"txid":"ARGWS00000000000000000000001","valor_centavos":15990,"descricao":"Mensalidade';
-  Result := Result + ' escolar"},"adaptador":"pix"},"cobrar_pix_vencimento":{"php":"cobrarPixVencimento","delphi":"CobrarPixVencimento","escrita":true,"dados":{"txid":"ARGWS000000000';
+  Result := Result + 'obrar_pix":{"php":"cobrarPix","delphi":"CobrarPix","escrita":true,"dados":{"txid":"VENDA00000000000000000000001","valor_centavos":15990,"descricao":"Mensalidade';
+  Result := Result + ' escolar"},"adaptador":"pix"},"cobrar_pix_vencimento":{"php":"cobrarPixVencimento","delphi":"CobrarPixVencimento","escrita":true,"dados":{"txid":"VENDA000000000';
   Result := Result + '00000000000001","valor_centavos":15990,"descricao":"Mensalidade escolar","vencimento":"2030-06-10","devedor":{"nome":"Cliente Exemplo","documento":"00000000000"';
-  Result := Result + '}},"adaptador":"pix"},"cobranca_pix":{"php":"cobrancaPix","delphi":"CobrancaPix","escrita":false,"dados":{"txid":"ARGWS00000000000000000000001"},"adaptador":"pi';
-  Result := Result + 'x"},"cancelar_pix":{"php":"cancelarPix","delphi":"CancelarPix","escrita":true,"dados":{"txid":"ARGWS00000000000000000000001","confirmar":true},"adaptador":"pix"';
+  Result := Result + '}},"adaptador":"pix"},"cobranca_pix":{"php":"cobrancaPix","delphi":"CobrancaPix","escrita":false,"dados":{"txid":"VENDA00000000000000000000001"},"adaptador":"pi';
+  Result := Result + 'x"},"cancelar_pix":{"php":"cancelarPix","delphi":"CancelarPix","escrita":true,"dados":{"txid":"VENDA00000000000000000000001","confirmar":true},"adaptador":"pix"';
   Result := Result + '},"pix_recebidos":{"php":"pixRecebidos","delphi":"PixRecebidos","escrita":false,"dados":{"inicio":"2026-01-01T00:00:00Z","fim":"2026-01-02T00:00:00Z"},"adaptado';
   Result := Result + 'r":"pix"},"pix_recebido":{"php":"pixRecebido","delphi":"PixRecebido","escrita":false,"dados":{"e2eid":"E12345678202612140000Abcdefg1234"},"adaptador":"pix"},"de';
   Result := Result + 'volver_pix":{"php":"devolverPix","delphi":"DevolverPix","escrita":true,"dados":{"e2eid":"E12345678202612140000Abcdefg1234","devolucao_id":"Devolucao001","valor_';
