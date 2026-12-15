@@ -18,13 +18,47 @@ O canal checkout pode apresentar vários meios no provedor. Para exigir somente 
 
 A chamada pode informar a conta explicitamente. Se ela for omitida, vale a padrão do meio. Sem padrão, somente uma conta elegível pode ser escolhida automaticamente. Se a padrão estiver desativada, o gerenciador interrompe a cobrança. A resposta traz conta, meio e operacao. Guarde essas informações e o ID devolvido pelo provedor no título do ERP.
 
+### Cadastro VCL no Delphi
+
+Arraste **TArgwsBankingManager** da paleta ARGWS para o formulário ou DataModule. Dê dois cliques no componente. Você também pode abrir o cadastro pelo botão **Gerenciar contas** do DemoVCL ou por `Gestor.EditAccounts` no ERP. A simulação com contas fictícias continua no menu de contexto do componente.
+
+1. Em **Nova conta**, escolha o banco e informe um identificador exclusivo e um apelido. Exemplo de duas contas Asaas com credenciais distintas na mesma empresa, `matriz` e `filial`. Banco e identificador ficam fixos após salvar. Crie outra conta se mudar a titularidade ou a instituição.
+2. Em **Cadastro**, selecione os meios contratados. Pix imediato e Pix com vencimento têm dados de entrada diferentes. Débito está disponível no PagBank mediante habilitação do provedor. O checkout do Mercado Pago é um canal próprio. Para configurar Inter com Pix e boleto, informe escopos que atendam às duas APIs ou separe os perfis.
+3. Em **Credenciais**, informe nomes de variáveis de ambiente, como `ASAAS_MATRIZ_TOKEN`. Configure os valores fora do formulário, no ambiente do processo que executará a SDK. Reinicie a IDE ou a aplicação após mudar as variáveis do Windows. Quando necessário, informe a chave Pix e a referência ao certificado instalado com chave privada, como `CURRENT_USER\MY\Minha empresa`.
+4. Em **Conexão**, confira o convênio, o escopo OAuth, a conta Inter e os endereços disponíveis para o banco. Para Caixa e PSP Pix personalizado, use os endereços HTTPS oficiais do seu convênio. BB e Sicoob também precisam de URLs na homologação. Confira o destino antes de liberar o envio das credenciais.
+5. **Validar cadastro** verifica os campos e canais da conta atual sem acessar a rede. **Testar conexão** solicita confirmação e executa uma verificação em segundo plano, inclusive para uma conta inativa. Para OAuth e Pluggy, verifica a obtenção do token. Para [Asaas](https://docs.asaas.com/reference/consultar-situacao-cadastral-da-conta), consulta o estado cadastral, para [Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/resources/credentials), o usuário, e para [PagBank](https://developer.pagbank.com.br/reference/consultar-chave-publica), a chave pública card. Uma chave ausente ou falta de permissão de leitura pode impedir essa consulta. O teste não cria cobranças nem comprova a contratação de cada produto.
+6. Marque **Habilitar esta conta** quando estiver pronta. Em **Contas padrão**, escolha o destino para cada meio. A lista filtra por meio e situação. Uma conta desativada que já era padrão permanece visível e bloqueia aquela rota. Troque o padrão antes de remover um meio da conta.
+7. Clique em **Salvar alterações** antes de selecionar outra conta. A gravação valida o conjunto, rejeita edições concorrentes e atualiza o gerenciador aberto. Fechar sem salvar descarta as edições pendentes após confirmação. O retorno de `EditAccounts` indica se houve alguma gravação na sessão.
+
+Por padrão, o cadastro usa `%LOCALAPPDATA%\ARGWS\BankingData\contas.json`. Use **AccountsFile** no Inspetor de Objetos para separar empresas e ambientes. A primeira gravação fixa homologação ou produção. Proteja a pasta com permissões do Windows. O arquivo guarda dados como chave Pix, conta corrente, referências, rotas e URLs. Nunca inclua credenciais nas URLs. Apenas o caminho e a opção de carregamento vão para o DFM. Preserve a pasta adjacente `.data` com as reservas de idempotência ao fazer backup, restaurar ou mover o cadastro. Não compartilhe um arquivo editável com usuários sem autorização para trocar o destino das cobranças.
+
+Para um componente colocado no formulário, marque **AutoLoadAccounts** para carregar um arquivo existente ao abrir o ERP. O padrão é desligado. Se o arquivo for definido pelo ERP após a criação, chame `LoadAccounts` explicitamente. Para um botão de configuração e uma consulta antes da cobrança, use o exemplo abaixo.
+
+```pascal
+procedure TPrincipal.ConfigurarContasClick(Sender: TObject);
+begin
+  Gestor.EditAccounts;
+end;
+
+procedure TPrincipal.FormCreate(Sender: TObject);
+begin
+  Gestor.AccountsFile := 'C:\DadosERP\Empresa01\homologacao.json';
+  if FileExists(Gestor.AccountPath) then Gestor.LoadAccounts;
+end;
+
+// Antes de enviar, consulte Gestor.ResolveAccount('pix').
+// Resposta := Gestor.Charge('pix', DadosJSON, ChaveDoPedido);
+```
+
+Para evitar misturar contas ou sobrescrever dados em memória, use uma instância por arquivo. O carregamento substitui a lista inteira. Mudanças feitas diretamente com RegisterAccount, SetEnabled e SetDefault continuam restritas à memória. Outras instâncias devem recarregar o cadastro após uma alteração. Evite editar simultaneamente durante uma cobrança na mesma instância.
+
 ### Demonstração
 
-No Delphi, instale o componente da paleta ARGWS e abra TArgwsBankingManager com dois cliques. No DemoVCL, clique em Gerenciar contas. Cadastre outra conta, escolha o meio, defina uma padrão e compare com a simulação na selecionada. As contas de teste ficam na memória somente durante a sessão. No PHP execute `php examples/php/contas.php`. Em Python execute `python examples/contas.py`. Ambos usam [o mesmo modelo com seis contas](../examples/accounts.demo.json).
+No Delphi, clique com o botão direito no componente e use **Simular cobranças com contas fictícias**. No PHP execute `php examples/php/contas.php`. Em Python execute `python examples/contas.py`. Ambos usam [o mesmo modelo com seis contas](../examples/accounts.demo.json).
 
 ### Integração real por empresa
 
-Mantenha o cadastro e as permissões no ERP. Ao criar um gerenciador, carregue os perfis autorizados, as rotas e as contas padrão dessa empresa a partir do banco de dados. Salve alterações de ativação e de padrão no ERP e atualize os gerenciadores em uso. A SDK não persiste as credenciais nem o cadastro. Os exemplos a seguir pressupõem duas configurações já carregadas, cada uma com profile igual ao ID da conta, e uma pasta de roteamento existente e exclusiva da empresa.
+Mantenha o cadastro e as permissões no ERP. Ao criar um gerenciador, carregue os perfis autorizados, as rotas e as contas padrão dessa empresa a partir do banco de dados. Salve alterações de ativação e de padrão no ERP e atualize os gerenciadores em uso. No uso programático sem arquivo, o ERP é responsável pela persistência. Os exemplos a seguir pressupõem duas configurações já carregadas, cada uma com profile igual ao ID da conta, e uma pasta de roteamento existente e exclusiva da empresa.
 
 ```pascal
 Gestor := TArgwsBankingManager.Create(nil);

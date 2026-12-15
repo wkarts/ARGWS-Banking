@@ -4,7 +4,7 @@ Unicode true
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !ifndef VERSION
-!define VERSION "0.4.0"
+!define VERSION "0.5.0"
 !endif
 Name "ARGWS Banking para Delphi ${VERSION}"
 !ifdef BINDIR
@@ -254,6 +254,7 @@ Section "Componente Delphi"
   File "${BINDIR}/ArgwsBankingR.dcp"
   File "${BINDIR}/ArgwsBanking.dcu"
   File "${BINDIR}/ArgwsJson.dcu"
+  File "${BINDIR}/ArgwsAccountEditor.dcu"
   File "${BINDIR}/compiler.txt"
 !else
   File "../delphi/*.dpr"
@@ -267,6 +268,7 @@ Section "Componente Delphi"
   ${If} $WithSources = 1
   File "../docs/INSTALACAO.md"
   File "../docs/CONFIGURACAO.md"
+  File "../docs/MULTIBANCO.md"
   File "../examples/profile.example.json"
   ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -292,7 +294,7 @@ retry:
     SetErrorLevel 1
     Abort "Registro incompleto. Veja os detalhes acima."
   ${EndIf}
-  StrCpy $TextResult "Componente registrado na paleta ARGWS.$\r$\n$1$\r$\n$\r$\nDê dois cliques no componente para abrir o formulário de demonstração."
+  StrCpy $TextResult "Componente registrado na paleta ARGWS.$\r$\n$1$\r$\n$\r$\nDê dois cliques em TArgwsBankingManager para configurar as contas."
 done:
 SectionEnd
 Section "Uninstall"
@@ -310,6 +312,7 @@ clean:
   Delete "$INSTDIR\Delphi.ps1"
   Delete "$INSTDIR\INSTALACAO.md"
   Delete "$INSTDIR\CONFIGURACAO.md"
+  Delete "$INSTDIR\MULTIBANCO.md"
   Delete "$INSTDIR\profile.example.json"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\compiled"
@@ -333,6 +336,9 @@ clean:
   Delete "$INSTDIR\delphi\ArgwsAccountsForm.dfm"
   Delete "$INSTDIR\delphi\TestManager.dpr"
   Delete "$INSTDIR\delphi\Argws.Manager.inc"
+  Delete "$INSTDIR\delphi\Argws.AccountStore.inc"
+  Delete "$INSTDIR\delphi\ArgwsAccountEditor.pas"
+  Delete "$INSTDIR\delphi\TestAccounts.dpr"
   RMDir "$INSTDIR\delphi"
   RMDir "$INSTDIR"
 SectionEnd

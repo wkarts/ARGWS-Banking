@@ -15,7 +15,7 @@ Após a indexação no Packagist, basta o segundo comando. Rode `php examples/ph
 
 ```bash
 composer config repositories.argws-banking path packages/argws/banking
-composer require argws/banking:0.4.0
+composer require argws/banking:0.5.0
 ```
 
 ```php
@@ -48,11 +48,11 @@ O componente utiliza a RTL e o WinHTTP do Windows. O catálogo das operações j
 
 O alvo são os compiladores nativos de Delphi 7, 2005 a 2010, XE a XE8, 10 a 10.4, 11, 12 e 13. Delphi 8 era .NET e fica fora do escopo. Use Windows com PowerShell 5.1 e TLS 1.2. Os testes portáteis usam Free Pascal em modo Delphi. Valide compilador, IDE e certificado no seu Windows antes de usar em produção.
 
-1. Confira o SHA-256 do EXE com `Get-FileHash .\ARGWS-Banking-Delphi-Setup-0.4.0.exe`. O arquivo não possui assinatura Authenticode.
+1. Confira o SHA-256 do EXE com `Get-FileHash .\ARGWS-Banking-Delphi-Setup-0.5.0.exe`. O arquivo não possui assinatura Authenticode.
 2. Marque uma ou mais linhas na tela de seleção. Escolha a arquitetura da IDE. Se a instalação não aparecer, use o modo manual e selecione a pasta que contém bin e lib. Feche apenas as IDEs selecionadas antes de instalar.
 3. Por padrão, o instalador universal extrai os fontes temporariamente e usa o Delphi local para compilar. Instala os BPLs de design e execução, os DCUs, o DCP de execução e metadados em `%LOCALAPPDATA%\ARGWS\Banking\compiled`. O caminho de DCUs pode ser adicionado ao Library Path existente. Caso não exista uma configuração de biblioteca, acrescente manualmente a pasta de saída ao Search Path do projeto. As arquiteturas de destino adicionais exigem compilação própria.
 4. Para manter os fontes ou o DemoVCL.exe marque as opções correspondentes. Existe também a opção somente fontes. A atualização preserva arquivos de instalações anteriores. Se precisar de uma pasta sem os fontes antigos, salve alterações locais e desinstale a versão 0.3 antes da nova instalação.
-5. Na paleta ARGWS, arraste TArgwsBanking para o formulário ou use TArgwsBankingManager para múltiplas contas. Dê dois cliques ou use o menu de contexto para abrir o laboratório VCL isolado, sempre em demonstração. Valores de Timeout e eventos OnBeforeExecute, OnAfterExecute e OnError ficam no Inspetor de Objetos. Mode e PixProvider podem ser consultados em execução. Use eventos para observação e não lance exceções após operações financeiras bem-sucedidas.
+5. Na paleta ARGWS, arraste TArgwsBanking para o formulário ou use TArgwsBankingManager para múltiplas contas. Dê dois cliques no gerenciador para abrir o [cadastro VCL de contas](MULTIBANCO.md). O menu de contexto mantém a simulação com contas fictícias. Valores de Timeout e eventos OnBeforeExecute, OnAfterExecute e OnError ficam no Inspetor de Objetos. Mode e PixProvider podem ser consultados em execução. Use eventos para observação e não lance exceções após operações financeiras bem-sucedidas.
 6. Consulte `%LOCALAPPDATA%\ARGWS\Banking\installation.log` para ver a IDE, projeto, comando e saída. O registro de cada IDE é realizado após os testes. Para remover use Aplicativos do Windows.
 
 ### Instalar pelo código ou distribuir apenas binários
@@ -65,7 +65,7 @@ No clone, use PowerShell na raiz. Confira o ID real com Detect e substitua o exe
 .\installer\Delphi.ps1 -Action Remove
 ```
 
-O EXE universal contém fontes para a compilação temporária. Se a distribuição não puder conter nenhum fonte Delphi, use o comando abaixo com Delphi licenciado e NSIS 3 instalado. Ele cria em dist outro EXE específico da versão selecionada. Esse EXE inclui só as cinco unidades binárias de distribuição, identificador do compilador e a rotina de instalação. A máquina de destino precisa da mesma compilação do Delphi, conferida por SHA-256.
+O EXE universal contém fontes para a compilação temporária. Se a distribuição não puder conter nenhum fonte Delphi, use o comando abaixo com Delphi licenciado e NSIS 3 instalado. Ele cria em dist outro EXE específico da versão selecionada. Esse EXE inclui só as seis unidades binárias de distribuição, identificador do compilador e a rotina de instalação. A máquina de destino precisa da mesma compilação do Delphi, conferida por SHA-256.
 
 ```powershell
 .\installer\BuildBinary.ps1 -Selection 37-Win32 -MakeNSIS 'C:\Program Files (x86)\NSIS\makensis.exe'
@@ -73,7 +73,7 @@ O EXE universal contém fontes para a compilação temporária. Se a distribuiç
 
 ### Uso pelos fontes
 
-Abra `delphi/DemoVCL.dpr` para o formulário ou `delphi/DemoBanking.dpr` para console e compile com os arquivos .inc junto às units. Para registrar manualmente, abra `ArgwsBankingD.dpk` e use Install na arquitetura da IDE. O pacote de design incorpora as units e dispensa carregar outro BPL. O pacote `ArgwsBankingR.dpk` é opcional para aplicações com pacotes de execução. Compile `TestBanking.dpr` e execute os 81 casos simulados.
+Abra `delphi/DemoVCL.dpr` para o formulário ou `delphi/DemoBanking.dpr` para console e compile com os arquivos .inc junto às units. Para registrar manualmente, abra `ArgwsBankingD.dpk` e use Install na arquitetura da IDE. O pacote de design incorpora as units e dispensa carregar outro BPL. O pacote `ArgwsBankingR.dpk` é opcional para aplicações com pacotes de execução. Compile `TestBanking.dpr` e execute os 81 casos simulados. Use `TestAccounts.dpr` para validar cadastro e roteamento. O instalador aguarda `DemoVCL.exe /selftest` em uma pasta temporária e registra os arquivos selecionados mesmo se o Windows atrasar a limpeza desse diretório.
 
 ```pascal
 uses SysUtils, ArgwsBanking;
@@ -102,7 +102,7 @@ Para sair da demonstração, passe o conteúdo JSON do perfil para `Bank.Configu
 Instale o wheel por pip. O gerenciador instala as dependências httpx e cryptography. O armazenamento sqlite3 acompanha instalações padrão do Python.
 
 ```bash
-python -m pip install dist/argws_banking-0.4.0-py3-none-any.whl
+python -m pip install dist/argws_banking-0.5.0-py3-none-any.whl
 ```
 
 ```python

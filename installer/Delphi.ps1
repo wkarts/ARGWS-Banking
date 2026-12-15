@@ -132,7 +132,7 @@ function Invoke-DelphiBuild($target, $outDir) {
         $env:BDS = $root
         $env:PATH = "$root\bin;$previousPath"
         $projects = [ordered]@{
-            'TestManager.dpr'='TestManager.exe'
+            'TestManager.dpr'='TestManager.exe'; 'TestAccounts.dpr'='TestAccounts.exe'
             'TestBanking.dpr'='TestBanking.exe'; 'TestComponent.dpr'='TestComponent.exe'
             'ArgwsBankingR.dpk'='ArgwsBankingR.bpl'; 'ArgwsBankingD.dpk'='ArgwsBankingD.bpl'
             'DemoVCL.dpr'='DemoVCL.exe'; 'DemoBanking.dpr'='DemoBanking.exe'
@@ -142,7 +142,14 @@ function Invoke-DelphiBuild($target, $outDir) {
             Invoke-Tool $dcc ($flags + @($file)) $file
             if (!(Test-Path -LiteralPath $binary -PathType Leaf)) { throw "Compilador nao gerou $binary" }
             if ($file -like 'Test*.dpr') { Invoke-Tool $binary @() $projects[$file] }
-            if ($file -eq 'DemoVCL.dpr') { Invoke-Tool $binary @('/selftest') 'Teste do formulario VCL' }
+            if ($file -eq 'DemoVCL.dpr') {
+                $demo = Start-Process -FilePath $binary -ArgumentList '/selftest' -WindowStyle Hidden -PassThru -Wait
+                Write-Detail "Teste VCL /selftest | codigo $($demo.ExitCode)"
+                if ($demo.ExitCode -ne 0) {
+                    $detail = Get-Content -LiteralPath "$binary.log" -ErrorAction SilentlyContinue -TotalCount 1
+                    throw "Teste VCL falhou (codigo $($demo.ExitCode)) $detail"
+                }
+            }
         }
     } finally {
         Pop-Location
@@ -255,22 +262,34 @@ try {
             $out = Join-Path $PSScriptRoot "compiled\$label"
             $compilerHash = (Get-FileHash -LiteralPath "$($target.Root)\bin\$($target.Compiler)" -Algorithm SHA256).Hash
             $stamp = "$($target.Id) $compilerHash"
-            if ($Prebuilt) {
-                if ((Get-Content -LiteralPath "$Prebuilt\compiler.txt" -Raw).Trim() -ne $stamp) {
-                    throw "Esta distribuicao exige a mesma versao e arquitetura do compilador de origem."
+            $retain = @('ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsBankingR.dcp','ArgwsBanking.dcu','ArgwsJson.dcu','ArgwsAccountEditor.dcu')
+            $work = $null
+            try {
+                if ($Prebuilt) {
+                    if ((Get-Content -LiteralPath "$Prebuilt\compiler.txt" -Raw).Trim() -ne $stamp) {
+                        throw "Esta distribuicao exige a mesma versao e arquitetura do compilador de origem."
+                    }
+                    $from = $Prebuilt
+                } else {
+                    $work = Join-Path ([IO.Path]::GetTempPath()) ("argws-" + [guid]::NewGuid().ToString('N'))
+                    Invoke-DelphiBuild $target $work
+                    $from = $work
+                    if ($KeepDemo) { $retain += 'DemoVCL.exe' }
                 }
                 New-Item -ItemType Directory -Path $out | Out-Null
-                foreach ($name in 'ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsBankingR.dcp','ArgwsBanking.dcu','ArgwsJson.dcu') {
-                    Copy-Item -LiteralPath "$Prebuilt\$name" -Destination $out
+                foreach ($name in $retain) {
+                    if (!(Test-Path -LiteralPath "$from\$name" -PathType Leaf)) { throw "Arquivo ausente: $name" }
+                    Copy-Item -LiteralPath "$from\$name" -Destination $out
                 }
-            } else {
-                Invoke-DelphiBuild $target $out
-                foreach ($name in 'ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsBankingR.dcp','ArgwsBanking.dcu','ArgwsJson.dcu') {
-                    if (!(Test-Path -LiteralPath "$out\$name" -PathType Leaf)) { throw "Arquivo ausente apos compilar: $name" }
+            } finally {
+                if ($work) {
+                    for ($retry=0; $retry -lt 4; $retry++) {
+                        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+                        if (!(Test-Path -LiteralPath $work)) { break }
+                        Start-Sleep -Milliseconds 300
+                    }
+                    if (Test-Path -LiteralPath $work) { Write-Detail "Aviso: arquivos temporarios em uso em $work" }
                 }
-                $retain = @('ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsBankingR.dcp','ArgwsBanking.dcu','ArgwsJson.dcu')
-                if ($KeepDemo) { $retain += 'DemoVCL.exe' }
-                Get-ChildItem -LiteralPath $out -File | Where-Object { $_.Name -notin $retain } | Remove-Item -Force
             }
             Set-Content -LiteralPath "$out\compiler.txt" -Value $stamp -Encoding ASCII
             if ($Action -eq 'Install') { Add-Registration $target $out }
