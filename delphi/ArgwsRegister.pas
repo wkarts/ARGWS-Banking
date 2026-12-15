@@ -2,6 +2,7 @@ unit ArgwsRegister;
 interface
 procedure Register;
 implementation
+{$R ArgwsPalette.dcr}
 uses Classes, DesignIntf, DesignEditors, ArgwsBanking, ArgwsDemoForm, ArgwsAccountsForm;
 
 type

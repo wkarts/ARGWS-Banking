@@ -79,6 +79,12 @@ using System.IO;
 public class MockCompiler {
     public static int Main(string[] args) {
         if(args.Length==0) return 0;
+        if(args[0]=="/palette") {
+            string bpl = Path.Combine(Path.GetDirectoryName(typeof(MockCompiler).Assembly.Location),"ArgwsBankingD.bpl");
+            if(!File.Exists(bpl)) return 14;
+            File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("BDS"),"palette"),"ok");
+            return 0;
+        }
         if(args[0]=="/selftest") {
             System.Threading.Thread.Sleep(400);
             string root = Environment.GetEnvironmentVariable("BDS");
@@ -89,6 +95,7 @@ public class MockCompiler {
         if (File.Exists(Path.Combine(Environment.GetEnvironmentVariable("BDS"), "broken"))) {
             Console.WriteLine("Fatal E9999 falha de teste"); return 1;
         }
+        if(!File.Exists("ArgwsPalette.dcr") || !File.ReadAllText("ArgwsRegister.pas").Contains("ArgwsPalette.dcr")) return 13;
         if(!File.Exists("ArgwsDemoForm.dfm") || !File.Exists(target)) return 10;
         string output = Array.Find(args, x => x.StartsWith("-E")).Substring(2);
         if(!Array.Exists(args,x=>x.StartsWith("-NSSystem"))) return 12;
@@ -112,14 +119,44 @@ try {
     & powershell.exe -NoProfile -File ./installer/Delphi.ps1 -Action Detect -Inventory $inv
     if ((Get-Content $inv -Raw) -notmatch 'Detected\]\s+Count=2') { throw 'Deteccao incorreta' }
     Test-SelectionPage
+    # Previous releases kept a fresh suffix for every update, even with one IDE.
+    $old = @()
+    foreach ($id in 'e224fbb3','316b250c','50504a54','e4e8c65d','20d17170','ce021dd3') {
+        $dir = "$app\compiled\37-Win32-$id"
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        foreach ($name in 'ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsJson.dcu') {
+            Set-Content "$dir\$name" 'previous'
+        }
+        if ($id -ne 'ce021dd3') { Set-Content "$dir\compiler.txt" ("37-Win32 " + ('a'*64)) }
+        $old += $dir
+    }
+    $other = "$app\compiled\37-Win64-55667788"
+    New-Item -ItemType Directory -Path $other | Out-Null
+    Set-Content "$other\compiler.txt" ("37-Win64 " + ('a'*64))
+    Set-Content "$other\ArgwsBankingD.bpl" 'other'
+    Set-Content "$other\projeto.txt" 'preserve'
+    $legacy = [pscustomobject]@{ Key="$key\Known Packages"; Bpl="$($old[0])\ArgwsBankingD.bpl"; Library="$key\Library\Win32"; DcuPath=$old[0] }
+    New-Item -Path $legacy.Key -Force | Out-Null
+    New-ItemProperty -LiteralPath $legacy.Key -Name $legacy.Bpl -Value 'ARGWS Banking' | Out-Null
+    Set-ItemProperty -LiteralPath $legacy.Library -Name 'Search Path' -Value "original;$($old[0]);$($old[1])"
+    ConvertTo-Json -InputObject @($legacy) | Set-Content "$app\registered.json" -Encoding UTF8
+    Set-Content "$root\broken" 'fail'
+    Invoke-Setup 1
+    if (@($old | Where-Object { Test-Path $_ }).Count -ne 6) { throw 'Limpeza antes da validacao' }
+    Remove-Item "$root\broken"
     Invoke-Setup 0
+    if (@($old | Where-Object { Test-Path $_ }).Count) { throw 'Pastas antigas restantes' }
+    if (!(Test-Path "$other\ArgwsBankingD.bpl")) { throw 'Arquitetura nao selecionada removida' }
+    if (!(Test-Path "$root\palette")) { throw 'Teste de icones nao executado' }
+    if ((Get-Item $legacy.Key).GetValue($legacy.Bpl)) { throw 'Registro antigo restante' }
     $files = @(Get-ChildItem -LiteralPath $app -Recurse -File)
     $files.FullName | Write-Host
-    $extra = @($files | Where-Object { $_.Extension -in '.pas','.dpr','.dfm','.inc','.dpk' -or $_.Name -like 'Test*.exe' -or $_.Name -like 'Demo*.exe' })
+    $extra = @($files | Where-Object { $_.Extension -in '.pas','.dpr','.dfm','.inc','.dpk','.dcr' -or $_.Name -like 'Test*.exe' -or $_.Name -like 'Demo*.exe' })
     if ($extra.Count) { throw "Sobras de compilacao: $($extra.FullName -join ', ')" }
     $registered=@((Get-Content "$app\registered.json" -Raw | ConvertFrom-Json))
     if ($registered.Count -ne 1 -or $registered[0].Key -ne "$key\Known Packages") { throw 'Selecao incorreta' }
     $bpl=$registered[0].Bpl
+    if ($bpl -ne "$app\compiled\37-Win32\ArgwsBankingD.bpl") { throw 'Caminho variavel' }
     if (!(Test-Path $bpl) -or (Get-Item "$key\Known Packages").GetValue($bpl) -ne 'ARGWS Banking') { throw 'Registro ausente' }
     if ((Get-Item "$key\Library\Win32").GetValue('Search Path') -ne "original;$(Split-Path $bpl)") { throw 'Library Path' }
     if (!(Test-Path "$(Split-Path $bpl)\ArgwsAccountEditor.dcu")) { throw 'Falta editor VCL' }
@@ -133,9 +170,21 @@ try {
     if ((Get-Content "$app\result.ini" -Raw) -notmatch 'E9999') { throw 'Erro do compilador perdido' }
     if ((Get-Item "$key\Known Packages").GetValue($bpl) -ne 'ARGWS Banking') { throw 'Instalacao anterior alterada' }
     Remove-Item "$root\broken"
+    # Force a failure after the new binaries have been copied.
+    Set-Content -LiteralPath $bpl -Value 'rollback'
+    New-Item -ItemType Directory -Path "$app\registered.json.tmp" | Out-Null
+    try { Invoke-Setup 1 } finally { Remove-Item "$app\registered.json.tmp" -Force }
+    if ((Get-Content $bpl -Raw).Trim() -ne 'rollback') { throw 'Falha na restauracao do BPL' }
+    if ((Get-Item "$key\Known Packages").GetValue($bpl) -ne 'ARGWS Banking') { throw 'Falha na restauracao do registro' }
+    Set-Content "$app\compiled\37-Win32\usuario.ini" 'preserve'
     Invoke-Setup 0
-    if ((Get-Item "$key\Known Packages").GetValue($bpl)) { throw 'Registro duplicado' }
+    if ((Get-Content $bpl -Raw).Trim() -ne 'mock') { throw 'BPL nao foi atualizado' }
+    if (@(Get-ChildItem "$app\compiled" -Directory -Filter '37-Win32*').Count -ne 1) { throw 'Pastas duplicadas' }
+    if ((Get-Item "$key\Known Packages").ValueCount -ne 1 -or
+        (Get-Item "$key\Known Packages").GetValue($bpl) -ne 'ARGWS Banking') { throw 'Registro duplicado ou ausente' }
+    if ((Get-Item "$key\Library\Win32").GetValue('Search Path') -ne "original;$(Split-Path $bpl)") { throw 'Library Path duplicado ou ausente' }
     & powershell.exe -NoProfile -File "$app\Delphi.ps1" -Action Remove
     if ($LASTEXITCODE -or (Get-Item "$key\Library\Win32").GetValue('Search Path') -ne 'original') { throw 'Remocao incompleta' }
+    if ((Test-Path $bpl) -or !(Test-Path "$app\compiled\37-Win32\usuario.ini") -or !(Test-Path "$other\projeto.txt")) { throw 'Remocao de arquivos incorreta' }
     if ((Get-Item "$key\Known Packages").ValueCount -ne 0) { throw 'BPL ainda registrado' }
 } finally { Remove-Item $key -Recurse -Force }

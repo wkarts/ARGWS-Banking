@@ -4,5 +4,5 @@
     {"type":"path","url":"../../php","options":{"symlink":false}},
     {"packagist.org":false}
   ],
-  "require":{"argws/banking":"0.6.0"}
+  "require":{"argws/banking":"0.6.1"}
 }
