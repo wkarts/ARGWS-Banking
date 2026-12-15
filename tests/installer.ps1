@@ -6,6 +6,65 @@ $root = Join-Path $env:RUNNER_TEMP 'IDE exemplo 37'
 $app = Join-Path $env:LOCALAPPDATA 'ARGWS\Banking'
 $key = 'HKCU:\Software\Embarcadero\BDS\37.0'
 if ((Test-Path $key) -or (Test-Path $app)) { throw 'Perfil nao esta limpo' }
+# Confere a pagina real do NSIS. Examina somente as janelas deste instalador.
+Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class Wizard {
+    delegate bool Visit(IntPtr h, IntPtr arg);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Visit fn, IntPtr arg);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetClassName(IntPtr h,StringBuilder name,int max);
+    [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent,int id);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,uint msg,int w,int l);
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h,uint msg,int w,int l);
+    public static IntPtr GetList(IntPtr parent) {
+        IntPtr result = IntPtr.Zero;
+        if (parent==IntPtr.Zero) return result;
+        EnumChildWindows(parent,delegate(IntPtr h,IntPtr arg) {
+            StringBuilder name=new StringBuilder(100);
+            GetClassName(h,name,100);
+            if(IsWindowVisible(h) && name.ToString().ToLower()=="listbox") result=h;
+            return true;
+        },IntPtr.Zero);
+        return result;
+    }
+}
+'@
+function Test-SelectionPage {
+    $setupProcess = Start-Process -FilePath $Setup -PassThru
+    try {
+        for ($i=0;$i -lt 100;$i++) {
+            $setupProcess.Refresh()
+            $wnd = $setupProcess.MainWindowHandle
+            if ($wnd -ne [IntPtr]::Zero -and [Wizard]::GetDlgItem($wnd,1) -ne [IntPtr]::Zero) { break }
+            Start-Sleep -Milliseconds 100
+        }
+        if ($wnd -eq [IntPtr]::Zero) { throw 'Janela inicial nao encontrada' }
+        [void][Wizard]::PostMessage([Wizard]::GetDlgItem($wnd,1),0xF5,0,0)
+        for ($i=0;$i -lt 150;$i++) {
+            $list = [Wizard]::GetList($wnd)
+            if ($list -ne [IntPtr]::Zero) { break }
+            Start-Sleep -Milliseconds 100
+        }
+        if ($list -eq [IntPtr]::Zero) { throw 'Lista de IDEs ausente' }
+        if ([Wizard]::SendMessage($list,0x18B,0,0).ToInt32() -ne 2) { throw 'Esperava duas IDEs' }
+        if ([Wizard]::SendMessage($list,0x190,0,0).ToInt32() -ne 0) { throw 'Selecao inicial ambigua' }
+        [void][Wizard]::SendMessage($list,0x185,1,0)
+        [void][Wizard]::SendMessage($list,0x185,1,1)
+        if ([Wizard]::SendMessage($list,0x190,0,0).ToInt32() -ne 2) { throw 'Selecao multipla indisponivel' }
+        [void][Wizard]::SendMessage($list,0x185,0,1)
+        if ([Wizard]::SendMessage($list,0x190,0,0).ToInt32() -ne 1) { throw 'Erro ao desmarcar IDE' }
+        Write-Host 'Tela de selecao validada com Win32 e Win64'
+    } finally {
+        if (!$setupProcess.HasExited) {
+            [void][Wizard]::PostMessage($wnd,0x10,0,0)
+            if (!$setupProcess.WaitForExit(1500)) { $setupProcess.Kill() }
+        }
+    }
+}
+
 function Invoke-Setup([int]$Expected) {
     $p = Start-Process -FilePath $Setup -ArgumentList '/S','/IDE=37-Win32' -Wait -PassThru
     if (Test-Path "$app\installation.log") { Get-Content "$app\installation.log" }
@@ -46,10 +105,12 @@ try {
     $inv = "$env:RUNNER_TEMP\ides.ini"
     & powershell.exe -NoProfile -File ./installer/Delphi.ps1 -Action Detect -Inventory $inv
     if ((Get-Content $inv -Raw) -notmatch 'Detected\]\s+Count=2') { throw 'Deteccao incorreta' }
+    Test-SelectionPage
     Invoke-Setup 0
-    if (Get-ChildItem -LiteralPath $app -Recurse -Include *.pas,*.dpr,*.dfm,*.inc,Test*.exe,Demo*.exe) {
-        throw 'Sobras de compilacao'
-    }
+    $files = @(Get-ChildItem -LiteralPath $app -Recurse -File)
+    $files.FullName | Write-Host
+    $extra = @($files | Where-Object { $_.Extension -in '.pas','.dpr','.dfm','.inc','.dpk' -or $_.Name -like 'Test*.exe' -or $_.Name -like 'Demo*.exe' })
+    if ($extra.Count) { throw "Sobras de compilacao: $($extra.FullName -join ', ')" }
     $registered=@((Get-Content "$app\registered.json" -Raw | ConvertFrom-Json))
     if ($registered.Count -ne 1 -or $registered[0].Key -ne "$key\Known Packages") { throw 'Selecao incorreta' }
     $bpl=$registered[0].Bpl

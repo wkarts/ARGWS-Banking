@@ -45,7 +45,7 @@ php = [
 ]
 installer = f"dist/ARGWS-Banking-Delphi-Setup-{version}.exe"
 assert (base / installer).read_bytes()[:2] == b"MZ"
-pas = ["delphi/*", "installer/*", installer]
+pas = ["delphi/*", "installer/*.ps1", "installer/*.nsi", installer]
 full = [
     "README.md",
     ".gitignore", ".gitattributes", "VERSION", "composer.json", "Dockerfile",
