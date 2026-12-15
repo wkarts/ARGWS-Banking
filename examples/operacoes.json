@@ -1,0 +1,649 @@
+{
+  "capacidades": {
+    "php": "capacidades",
+    "delphi": "Capacidades",
+    "escrita": false,
+    "dados": {}
+  },
+  "bancos": {
+    "php": "bancos",
+    "delphi": "Bancos",
+    "escrita": false,
+    "dados": {}
+  },
+  "conectar": {
+    "php": "conectar",
+    "delphi": "Conectar",
+    "escrita": true,
+    "dados": {
+      "usuario": "FAT-2027-001"
+    }
+  },
+  "conexao": {
+    "php": "conexao",
+    "delphi": "Conexao",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "desconectar": {
+    "php": "desconectar",
+    "delphi": "Desconectar",
+    "escrita": true,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "consentimentos": {
+    "php": "consentimentos",
+    "delphi": "Consentimentos",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "consentimento": {
+    "php": "consentimento",
+    "delphi": "Consentimento",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "contas": {
+    "php": "contas",
+    "delphi": "Contas",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "cartoes": {
+    "php": "cartoes",
+    "delphi": "Cartoes",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "conta": {
+    "php": "conta",
+    "delphi": "Conta",
+    "escrita": false,
+    "dados": {
+      "conta_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "saldo": {
+    "php": "saldo",
+    "delphi": "Saldo",
+    "escrita": false,
+    "dados": {
+      "conta_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "extrato": {
+    "php": "extrato",
+    "delphi": "Extrato",
+    "escrita": false,
+    "dados": {
+      "conta_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "transacao": {
+    "php": "transacao",
+    "delphi": "Transacao",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "faturas": {
+    "php": "faturas",
+    "delphi": "Faturas",
+    "escrita": false,
+    "dados": {
+      "conta_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "fatura": {
+    "php": "fatura",
+    "delphi": "Fatura",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "investimentos": {
+    "php": "investimentos",
+    "delphi": "Investimentos",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "movimentos_investimento": {
+    "php": "movimentosInvestimento",
+    "delphi": "MovimentosInvestimento",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "emprestimos": {
+    "php": "emprestimos",
+    "delphi": "Emprestimos",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "identidade": {
+    "php": "identidade",
+    "delphi": "Identidade",
+    "escrita": false,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "instituicoes_recebedoras": {
+    "php": "instituicoesRecebedoras",
+    "delphi": "InstituicoesRecebedoras",
+    "escrita": false,
+    "dados": {}
+  },
+  "recebedores": {
+    "php": "recebedores",
+    "delphi": "Recebedores",
+    "escrita": false,
+    "dados": {}
+  },
+  "criar_recebedor": {
+    "php": "criarRecebedor",
+    "delphi": "CriarRecebedor",
+    "escrita": true,
+    "dados": {
+      "nome": "Empresa Exemplo",
+      "documento": "00000000000000",
+      "instituicao_id": "00000000-0000-4000-8000-000000000001",
+      "conta": {
+        "agencia": "0001",
+        "numero": "12345",
+        "tipo": "CHECKING_ACCOUNT"
+      }
+    }
+  },
+  "cobrar_open_finance": {
+    "php": "cobrarOpenFinance",
+    "delphi": "CobrarOpenFinance",
+    "escrita": true,
+    "dados": {
+      "recebedor_id": "00000000-0000-4000-8000-000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "referencia": "FAT-2027-001"
+    }
+  },
+  "pagar_qr_open_finance": {
+    "php": "pagarQrOpenFinance",
+    "delphi": "PagarQrOpenFinance",
+    "escrita": true,
+    "dados": {
+      "copia_cola": "000201010212SIMULADO-NAO-PAGAVEL"
+    }
+  },
+  "iniciar_pagamento": {
+    "php": "iniciarPagamento",
+    "delphi": "IniciarPagamento",
+    "escrita": true,
+    "dados": {
+      "solicitacao_id": "00000000-0000-4000-8000-000000000001",
+      "banco_id": 601,
+      "cpf": "00000000000"
+    }
+  },
+  "solicitacao": {
+    "php": "solicitacao",
+    "delphi": "Solicitacao",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "intencao": {
+    "php": "intencao",
+    "delphi": "Intencao",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "agendar_pix": {
+    "php": "agendarPix",
+    "delphi": "AgendarPix",
+    "escrita": true,
+    "dados": {
+      "recebedor_id": "00000000-0000-4000-8000-000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "referencia": "FAT-2027-001",
+      "inicio": "2030-06-10",
+      "ocorrencias": 3,
+      "frequencia": "DAILY"
+    }
+  },
+  "agendamentos": {
+    "php": "agendamentos",
+    "delphi": "Agendamentos",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "cancelar_agendamento": {
+    "php": "cancelarAgendamento",
+    "delphi": "CancelarAgendamento",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "agenda_id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "autorizar_pix_automatico": {
+    "php": "autorizarPixAutomatico",
+    "delphi": "AutorizarPixAutomatico",
+    "escrita": true,
+    "dados": {
+      "recebedor_id": "00000000-0000-4000-8000-000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "inicio": "2030-06-10",
+      "frequencia": "MONTHLY"
+    }
+  },
+  "cobrar_pix_automatico": {
+    "php": "cobrarPixAutomatico",
+    "delphi": "CobrarPixAutomatico",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "data": "2030-06-10",
+      "referencia": "FAT-2027-001",
+      "confirmar": true
+    }
+  },
+  "parcelas_pix_automatico": {
+    "php": "parcelasPixAutomatico",
+    "delphi": "ParcelasPixAutomatico",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "parcela_pix_automatico": {
+    "php": "parcelaPixAutomatico",
+    "delphi": "ParcelaPixAutomatico",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "agenda_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "cancelar_pix_automatico": {
+    "php": "cancelarPixAutomatico",
+    "delphi": "CancelarPixAutomatico",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "cancelar_parcela_pix": {
+    "php": "cancelarParcelaPix",
+    "delphi": "CancelarParcelaPix",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "agenda_id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "conectar_boleto": {
+    "php": "conectarBoleto",
+    "delphi": "ConectarBoleto",
+    "escrita": true,
+    "dados": {
+      "item_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "emitir_boleto_bancario": {
+    "php": "emitirBoletoBancario",
+    "delphi": "EmitirBoletoBancario",
+    "escrita": true,
+    "dados": {
+      "conexao_id": "00000000-0000-4000-8000-000000000001",
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "vencimento": "2030-06-10",
+      "pagador": {
+        "nome": "Cliente Exemplo",
+        "documento": "00000000000",
+        "email": "cliente@example.invalid",
+        "endereco": {
+          "rua": "Rua Exemplo",
+          "numero": "10",
+          "bairro": "Centro",
+          "cidade": "Salvador",
+          "uf": "BA",
+          "cep": "40000000"
+        }
+      }
+    }
+  },
+  "boleto_bancario": {
+    "php": "boletoBancario",
+    "delphi": "BoletoBancario",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "cancelar_boleto_bancario": {
+    "php": "cancelarBoletoBancario",
+    "delphi": "CancelarBoletoBancario",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "cobrar_pix": {
+    "php": "cobrarPix",
+    "delphi": "CobrarPix",
+    "escrita": true,
+    "dados": {
+      "txid": "ARGWS00000000000000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "cobrar_pix_vencimento": {
+    "php": "cobrarPixVencimento",
+    "delphi": "CobrarPixVencimento",
+    "escrita": true,
+    "dados": {
+      "txid": "ARGWS00000000000000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "vencimento": "2030-06-10",
+      "devedor": {
+        "nome": "Cliente Exemplo",
+        "documento": "00000000000"
+      }
+    }
+  },
+  "cobranca_pix": {
+    "php": "cobrancaPix",
+    "delphi": "CobrancaPix",
+    "escrita": false,
+    "dados": {
+      "txid": "ARGWS00000000000000000000001"
+    }
+  },
+  "cancelar_pix": {
+    "php": "cancelarPix",
+    "delphi": "CancelarPix",
+    "escrita": true,
+    "dados": {
+      "txid": "ARGWS00000000000000000000001",
+      "confirmar": true
+    }
+  },
+  "pix_recebidos": {
+    "php": "pixRecebidos",
+    "delphi": "PixRecebidos",
+    "escrita": false,
+    "dados": {
+      "inicio": "2026-01-01T00:00:00Z",
+      "fim": "2026-01-02T00:00:00Z"
+    }
+  },
+  "pix_recebido": {
+    "php": "pixRecebido",
+    "delphi": "PixRecebido",
+    "escrita": false,
+    "dados": {
+      "e2eid": "E12345678202612140000Abcdefg1234"
+    }
+  },
+  "devolver_pix": {
+    "php": "devolverPix",
+    "delphi": "DevolverPix",
+    "escrita": true,
+    "dados": {
+      "e2eid": "E12345678202612140000Abcdefg1234",
+      "devolucao_id": "Devolucao001",
+      "valor_centavos": 15990,
+      "confirmar": true
+    }
+  },
+  "devolucao_pix": {
+    "php": "devolucaoPix",
+    "delphi": "DevolucaoPix",
+    "escrita": false,
+    "dados": {
+      "e2eid": "E12345678202612140000Abcdefg1234",
+      "devolucao_id": "Devolucao001"
+    }
+  },
+  "configurar_webhook_pix": {
+    "php": "configurarWebhookPix",
+    "delphi": "ConfigurarWebhookPix",
+    "escrita": true,
+    "dados": {
+      "confirmar": true
+    }
+  },
+  "webhook_pix": {
+    "php": "webhookPix",
+    "delphi": "WebhookPix",
+    "escrita": false,
+    "dados": {}
+  },
+  "qr_pix": {
+    "php": "qrPix",
+    "delphi": "QrPix",
+    "escrita": false,
+    "dados": {
+      "localizacao_id": 123
+    }
+  },
+  "enviar_pix": {
+    "php": "enviarPix",
+    "delphi": "EnviarPix",
+    "escrita": true,
+    "dados": {
+      "envio_id": "Pagamento001",
+      "destino": "destino@example.invalid",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "confirmar": true
+    }
+  },
+  "pix_enviado": {
+    "php": "pixEnviado",
+    "delphi": "PixEnviado",
+    "escrita": false,
+    "dados": {
+      "envio_id": "Pagamento001"
+    }
+  },
+  "consultar_codigo": {
+    "php": "consultarCodigo",
+    "delphi": "ConsultarCodigo",
+    "escrita": false,
+    "dados": {
+      "codigo": "00000000000000000000000000000000000000000000"
+    }
+  },
+  "pagar_boleto": {
+    "php": "pagarBoleto",
+    "delphi": "PagarBoleto",
+    "escrita": true,
+    "dados": {
+      "codigo": "00000000000000000000000000000000000000000000",
+      "valor_centavos": 15990,
+      "data": "2030-06-10",
+      "descricao": "Mensalidade escolar",
+      "comprovacao": "0000000000000000000000000000000000000000000000000000000000000000",
+      "confirmar": true
+    }
+  },
+  "pagamento_boleto": {
+    "php": "pagamentoBoleto",
+    "delphi": "PagamentoBoleto",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "agendar_pix_unico": {
+    "php": "agendarPixUnico",
+    "delphi": "AgendarPixUnico",
+    "escrita": true,
+    "dados": {
+      "recebedor_id": "00000000-0000-4000-8000-000000000001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "referencia": "FAT-2027-001",
+      "data": "2030-06-10"
+    }
+  },
+  "cobrar_credito": {
+    "php": "cobrarCredito",
+    "delphi": "CobrarCredito",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "cobrar_debito": {
+    "php": "cobrarDebito",
+    "delphi": "CobrarDebito",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "link_boleto": {
+    "php": "linkBoleto",
+    "delphi": "LinkBoleto",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "checkout": {
+    "php": "checkout",
+    "delphi": "Checkout",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "descricao": "Mensalidade escolar",
+      "meios": [
+        "CREDIT_CARD",
+        "DEBIT_CARD",
+        "PIX",
+        "BOLETO"
+      ]
+    }
+  },
+  "consultar_checkout": {
+    "php": "consultarCheckout",
+    "delphi": "ConsultarCheckout",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "inativar_checkout": {
+    "php": "inativarCheckout",
+    "delphi": "InativarCheckout",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "ativar_checkout": {
+    "php": "ativarCheckout",
+    "delphi": "AtivarCheckout",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "confirmar": true
+    }
+  },
+  "emitir_boleto": {
+    "php": "emitirBoleto",
+    "delphi": "EmitirBoleto",
+    "escrita": true,
+    "dados": {
+      "referencia": "FAT-2027-001",
+      "valor_centavos": 15990,
+      "vencimento": "2030-06-10",
+      "pagador": {
+        "nome": "Cliente Exemplo",
+        "documento": "00000000000",
+        "email": "cliente@example.invalid",
+        "endereco": {
+          "rua": "Rua Exemplo",
+          "numero": "10",
+          "bairro": "Centro",
+          "cidade": "Salvador",
+          "uf": "BA",
+          "cep": "40000000"
+        }
+      },
+      "descricao": "Mensalidade escolar"
+    }
+  },
+  "pedido": {
+    "php": "pedido",
+    "delphi": "Pedido",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "cobranca": {
+    "php": "cobranca",
+    "delphi": "Cobranca",
+    "escrita": false,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "estornar": {
+    "php": "estornar",
+    "delphi": "Estornar",
+    "escrita": true,
+    "dados": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "valor_centavos": 15990,
+      "confirmar": true
+    }
+  }
+}

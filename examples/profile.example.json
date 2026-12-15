@@ -1,0 +1,19 @@
+{
+  "profile": "empresa01",
+  "mode": "sandbox",
+  "directory": "C:\\ARGWS\\Banking\\empresa01",
+  "ledger_key_env": "ARGWS_LEDGER_KEY",
+  "scopes": ["ler", "conectar", "cobrar", "iniciar"],
+  "max_debit_cents": 0,
+  "providers": {
+    "pluggy": {"client_env": "PLUGGY_ID", "secret_env": "PLUGGY_SECRET"},
+    "pagbank": {"token_env": "PAGBANK_TOKEN", "debit_enabled": false},
+    "pix": {
+      "provider": "efi",
+      "client_env": "EFI_ID", "secret_env": "EFI_SECRET",
+      "cert_env": "EFI_CERT_PATH", "key_env": "EFI_KEY_PATH",
+      "windows_cert": "CURRENT_USER\\MY\\ASSUNTO_UNICO_DO_CERTIFICADO",
+      "pix_key": "substitua-pela-chave-da-conta"
+    }
+  }
+}

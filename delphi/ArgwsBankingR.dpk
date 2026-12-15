@@ -1,0 +1,7 @@
+package ArgwsBankingR;
+{$RUNONLY}
+requires rtl;
+contains
+  ArgwsJson in 'ArgwsJson.pas',
+  ArgwsBanking in 'ArgwsBanking.pas';
+end.

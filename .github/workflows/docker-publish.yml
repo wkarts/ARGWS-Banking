@@ -13,7 +13,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_OWNER: wkarts
-  IMAGE_NAME: ARGWS-Banking
+  IMAGE_NAME: argws-banking
   IMAGE_TAG: latest
 
 jobs:
@@ -54,5 +54,6 @@ jobs:
           labels: |
             ${{ steps.meta.outputs.labels }}
             org.opencontainers.image.source=https://github.com/wkarts/ARGWS-Banking
-            org.opencontainers.image.description=Imagem Docker inicial do projeto
+            org.opencontainers.image.description=Demonstração opcional da SDK Python
             org.opencontainers.image.licenses=Proprietary
+

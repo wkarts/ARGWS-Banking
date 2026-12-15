@@ -1,0 +1,37 @@
+{
+    "name": "argws/banking",
+    "type": "library",
+    "description": "SDK multibanco para ARGWS Banking",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Wallace Kleiton",
+            "email": "wkarts@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-sodium": "*",
+        "php-64bit": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Argws\\Banking\\": "php/src/"
+        }
+    },
+    "homepage": "https://github.com/wkarts/ARGWS-Banking",
+    "keywords": [
+        "pix",
+        "open-finance",
+        "banking",
+        "boleto",
+        "pagbank",
+        "argws"
+    ],
+    "support": {
+        "issues": "https://github.com/wkarts/ARGWS-Banking/issues",
+        "source": "https://github.com/wkarts/ARGWS-Banking"
+    }
+}

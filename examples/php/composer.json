@@ -1,0 +1,8 @@
+{
+  "name": "argws/banking-demo",
+  "repositories": [
+    {"type":"path","url":"../../php","options":{"symlink":false}},
+    {"packagist.org":false}
+  ],
+  "require":{"argws/banking":"0.3.0"}
+}

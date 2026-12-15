@@ -1,0 +1,55 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "c4b1c25ec1dac715acf4982f1fb166d2",
+    "packages": [
+        {
+            "name": "argws/banking",
+            "version": "0.3.0",
+            "dist": {
+                "type": "path",
+                "url": "../../php",
+                "reference": "45f86c9e60db4b94c9643fcc371acdbc32fa9fb1"
+            },
+            "require": {
+                "ext-curl": "*",
+                "ext-json": "*",
+                "ext-sodium": "*",
+                "php": ">=8.1",
+                "php-64bit": "*"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Argws\\Banking\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Wallace Kleiton",
+                    "email": "wkarts@gmail.com"
+                }
+            ],
+            "description": "SDK multibanco para ARGWS Banking",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}

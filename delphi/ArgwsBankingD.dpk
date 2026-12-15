@@ -1,0 +1,9 @@
+package ArgwsBankingD;
+{$DESIGNONLY}
+{$DESCRIPTION 'ARGWS Banking'}
+requires rtl, designide;
+contains
+  ArgwsJson in 'ArgwsJson.pas',
+  ArgwsBanking in 'ArgwsBanking.pas',
+  ArgwsRegister in 'ArgwsRegister.pas';
+end.

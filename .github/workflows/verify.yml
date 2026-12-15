@@ -1,0 +1,9 @@
+name: Conferir pull request
+on:
+  pull_request:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: ./.github/workflows/build.yml

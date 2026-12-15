@@ -1,14 +1,3 @@
-# ARGWS-Banking - Initial Setup
+# ARGWS-Banking 0.3.0
 
-Repositorio criado online e pre-configurado.
-
-## Configuracao inicial
-
-- Visibilidade do repositorio: private
-- Workflow Docker/GHCR criado
-- Dockerfile placeholder criado
-- Imagem GHCR prevista: ghcr.io/wkarts/ARGWS-Banking:latest
-
-## Observacao
-
-O package Docker/GHCR so existira depois da primeira execucao bem-sucedida do workflow Docker.
+Primeira distribuição conjunta pelo GitHub. SDKs independentes para PHP, Delphi e Python, 68 operações, instalador de componentes para Windows e pacote Composer. As validações locais usam simulação. Homologue as operações financeiras junto ao provedor antes de liberar o ambiente de produção.

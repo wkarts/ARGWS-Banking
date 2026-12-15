@@ -1,45 +1,42 @@
 # ARGWS-Banking
 
-Repositorio criado online e pre-configurado para:
+Bibliotecas independentes para Delphi, PHP e Python. O ERP instancia a SDK da linguagem escolhida e a SDK chama a API HTTPS do provedor diretamente. Nenhum serviço ARGWS precisa ser instalado, escutar porta ou rodar em segundo plano.
 
-- Codigo-fonte
-- Releases GitHub
-- Docker Images
-- GitHub Packages / GHCR
+## Comece pela demonstração
 
-## Visibilidade configurada
+Baixe a [última versão estável](https://github.com/wkarts/ARGWS-Banking/releases/latest). A release inclui o instalador Windows, os ZIPs completo, Delphi e PHP com vendor, o wheel Python e as somas SHA-256. No clone Git, execute `composer install --working-dir=examples/php` ou `python -m pip install ./python` conforme a linguagem. Para obter todos os fontes pelo Git use `git clone https://github.com/wkarts/ARGWS-Banking.git`. O arquivo de distribuição automático do GitHub é reduzido para o Composer.
 
-Repository: private
+## Escolha seu pacote
 
-## Imagem Docker GHCR
+| Plataforma | Pacote de instalação | Primeira execução local |
+|---|---|---|
+| Delphi 7 a 13, Windows nativo (alvo) | `delphi/` com TArgwsBanking, projetos DPK e catálogo incorporado | Abra e compile `delphi/DemoBanking.dpr` |
+| PHP 8.1+ de 64 bits | Composer `argws/banking` em `php/` ou cópia pronta em `examples/php/vendor/` | `php examples/php/demo.php` |
+| Python 3.10+ | Wheel em `dist/` ou pacote-fonte em `python/` | `python -m pip install dist/argws_banking-0.3.0-py3-none-any.whl` e `python examples/demo.py` |
 
-ghcr.io/wkarts/ARGWS-Banking:latest
+O construtor sem configuração ativa a demonstração local. Os valores e endereços retornados nessa modalidade são fictícios. As 68 operações incluem consultas, cobranças, controle de autorização e cancelamentos. A disponibilidade real varia por banco, credenciamento e produto. As APIs dos parceiros exigem internet e credenciais. A simulação funciona offline depois da instalação.
 
-## Pull da imagem
+## Um projeto, três distribuições
 
-Se o package estiver publico:
+A pasta `contract/` define os métodos, campos, rotas, exemplos e corpos HTTP comuns. A ferramenta de manutenção gera uma cópia local desses dados em cada pacote. O Delphi compila sua cópia no executável. PHP e Python incluem seu próprio catálogo no pacote. A atualização é feita ao instalar uma nova versão de cada biblioteca. Não há download de código durante a execução.
 
-docker pull ghcr.io/wkarts/ARGWS-Banking:latest
+| Grupo | Funções | Integração inicial |
+|---|---|---|
+| Open Finance | Conexões, consentimentos, contas, extrato, saldos, cartões, faturas, investimentos, empréstimos | Pluggy |
+| Iniciação de pagamentos | Pix por link ou QR, intenção, agendamentos e Pix Automático | Pluggy |
+| Cobrança Pix | Imediata, vencimento, cancelamento, recebimentos e devolução | Efí ou PSP compatível |
+| Envio de Pix e pagamento de contas | Pix por chave, leitura e pagamento de boleto com conferência de valor | Efí |
+| Boleto | Emissão, linha digitável, consulta e cancelamento conforme produto | PagBank ou Pluggy Boleto |
+| Crédito, débito, boleto e Pix por link | Checkout hospedado, parcelamento de crédito, consulta e estorno | PagBank |
 
-Se o package estiver privado:
+A integração Open Finance utiliza o parceiro Pluggy. PagBank e as APIs do PSP complementam o serviço para adquirência, boleto e Pix. A SDK não implementa credenciamento FAPI de participante direto. Para cartões, o consumidor informa os dados no checkout do provedor. Débito requer aprovação do PagBank.
 
-echo SEU_TOKEN_GITHUB | docker login ghcr.io -u SEU_USUARIO --password-stdin
-docker pull ghcr.io/wkarts/ARGWS-Banking:latest
+## Documentação
 
-## Observacoes
+- [Instalação por linguagem](docs/INSTALACAO.md)
+- [Configuração e segurança](docs/CONFIGURACAO.md)
+- [Exemplos de jornadas financeiras](docs/JORNADAS.md)
+- [Lista dos 68 métodos](docs/OPERACOES.md) e [exemplos JSON](examples/operacoes.json)
+- [Manutenção, testes e migração](docs/MANUTENCAO.md)
 
-- Releases seguem a visibilidade do repositorio.
-- O package Docker/GHCR so existe depois da primeira publicacao da imagem.
-- A imagem e vinculada ao repositorio usando o label OCI:
-
-org.opencontainers.image.source=https://github.com/wkarts/ARGWS-Banking
-
-Apos a primeira publicacao, valide em:
-
-GitHub -> Profile/Organization -> Packages -> Package settings
-
-Confira:
-
-Repository conectado
-Manage Actions access / Inherit access from source repository
-Visibility: Public ou Private
+PHP e Python foram executados com simulação, testes de contrato e mTLS local. Os 68 casos de TestBanking.dpr rodaram em Free Pascal no modo Delphi. A compilação com cada IDE e o transporte WinHTTP ainda precisam de validação no Windows. As integrações bancárias aguardam homologação com cada provedor.

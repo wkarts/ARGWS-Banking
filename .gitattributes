@@ -1,0 +1,18 @@
+* text=auto eol=lf
+*.exe binary
+*.zip binary
+*.whl binary
+/.github export-ignore
+/delphi export-ignore
+/installer export-ignore
+/python export-ignore
+/contract export-ignore
+/tests export-ignore
+/examples export-ignore
+/scripts export-ignore
+/docs/contrato.json export-ignore
+/generate.py export-ignore
+/package.py export-ignore
+/requirements-dev.txt export-ignore
+/php/composer.json export-ignore
+/Dockerfile export-ignore

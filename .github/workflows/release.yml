@@ -1,0 +1,43 @@
+name: ARGWS-Banking | Homologar e publicar
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: argws-banking-publish
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref_name == 'develop' || github.ref_name == 'main'
+    uses: ./.github/workflows/build.yml
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: argws-banking-${{ github.sha }}
+          path: dist
+      - name: Conferir origem, publicar prévia e promover o commit aprovado
+        id: promote
+        run: bash scripts/promote.sh
+      - name: Publicar ou atualizar pacote Composer
+        if: steps.promote.outputs.stable == 'true'
+        env:
+          PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+          GITHUB_REF_NAME_TARGET: main
+        run: bash scripts/packagist.sh

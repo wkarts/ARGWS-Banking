@@ -1,0 +1,85 @@
+name: Construir SDKs independentes
+on:
+  workflow_call:
+    outputs:
+      version:
+        value: ${{ jobs.build.outputs.version }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.semver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, sodium
+          tools: composer:v2
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: argws-banking-pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'python/pyproject.toml') }}
+      - name: Instalar compiladores portáteis
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-rtl fp-units-base nsis
+          python -m pip install -r requirements-dev.txt
+      - name: Validar geração e contrato Composer
+        run: |
+          python generate.py
+          git diff --exit-code
+          composer validate --strict --no-check-lock
+          php -r 'require "php/src/Transport.php";'
+          find php/src examples tests -type f -name "*.php" -exec php -l {} \;
+      - name: Calcular SemVer
+        id: semver
+        run: echo "version=$(python scripts/version.py --stamp)" >> "$GITHUB_OUTPUT"
+      - name: Montar vendor, instalar wheel e testar PHP e Python
+        run: |
+          composer --working-dir=examples/php update argws/banking --no-interaction --no-plugins --no-scripts
+          python -m pip wheel --no-deps ./python -w dist
+          python -m pip install dist/*.whl
+          PHP_BIN="$(command -v php)" python -m unittest discover -s tests -v
+      - name: Executar os 68 casos Pascal em modo Delphi
+        run: |
+          mkdir -p build
+          cd delphi
+          fpc -Mdelphi -B -gh -FU../build -FE../build TestBanking.dpr
+          ../build/TestBanking
+          fpc -Mdelphi -B -FU../build -FE../build DemoBanking.dpr
+          ../build/DemoBanking
+      - name: Compilar instalador Windows e empacotar
+        run: |
+          makensis -V2 -DVERSION="$(cat VERSION)" installer/setup.nsi
+          python package.py
+          cd dist
+          sha256sum *.zip *.whl *.exe > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: argws-banking-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar descoberta de IDEs pelo instalador
+        shell: powershell
+        run: ./installer/Delphi.ps1 -Action Detect

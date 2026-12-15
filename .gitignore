@@ -1,3 +1,30 @@
+secrets/
+data/
+*.env
+*.pem
+*.p12
+*.key
+*.db
+*.dcu
+*.bpl
+*.exe
+__pycache__/
+vendor/
+dist/
+build/
+*.egg-info/
+*.ppu
+*.o
+*.dcp
+*.dsk
+*.identcache
+*.local
+*.pfx
+*.argws
+profile.json
+*.sqlite*
+release-output/
+__history/
 # Sistema
 .DS_Store
 Thumbs.db
@@ -32,3 +59,4 @@ docker-compose.override.yml
 tmp/
 temp/
 *.tmp
+
