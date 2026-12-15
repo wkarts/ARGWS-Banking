@@ -133,15 +133,17 @@ function Invoke-DelphiBuild($target, $outDir) {
         $env:PATH = "$root\bin;$previousPath"
         $projects = [ordered]@{
             'TestManager.dpr'='TestManager.exe'; 'TestAccounts.dpr'='TestAccounts.exe'
-            'TestBanking.dpr'='TestBanking.exe'; 'TestComponent.dpr'='TestComponent.exe'
+            'TestBanking.dpr'='TestBanking.exe'
             'ArgwsBankingR.dpk'='ArgwsBankingR.bpl'; 'ArgwsBankingD.dpk'='ArgwsBankingD.bpl'
+            'TestComponent.dpr'='TestComponent.exe'
             'DemoVCL.dpr'='DemoVCL.exe'; 'DemoBanking.dpr'='DemoBanking.exe'
         }
         foreach ($file in $projects.Keys) {
             $binary = Join-Path $outDir $projects[$file]
             Invoke-Tool $dcc ($flags + @($file)) $file
             if (!(Test-Path -LiteralPath $binary -PathType Leaf)) { throw "Compilador nao gerou $binary" }
-            if ($file -like 'Test*.dpr') { Invoke-Tool $binary @() $projects[$file] }
+            if ($file -eq 'TestComponent.dpr') { Invoke-Tool $binary @('/palette') $projects[$file] }
+            elseif ($file -like 'Test*.dpr') { Invoke-Tool $binary @() $projects[$file] }
             if ($file -eq 'DemoVCL.dpr') {
                 $demo = Start-Process -FilePath $binary -ArgumentList '/selftest' -WindowStyle Hidden -PassThru -Wait
                 Write-Detail "Teste VCL /selftest | codigo $($demo.ExitCode)"
@@ -157,10 +159,10 @@ function Invoke-DelphiBuild($target, $outDir) {
         $env:BDS = $previousBds
     }
 }
-function Remove-Registration($entry, [switch]$KeepLibrary) {
+function Remove-Registration($entry, [switch]$KeepLibrary, [switch]$KeepPackage) {
     if ($entry.Key -notmatch '^HKCU:\\Software\\(Embarcadero\\BDS|CodeGear\\BDS|Borland\\BDS|Borland\\Delphi)\\[0-9]+\.0\\Known Packages( x64)?$') { throw 'Registro invalido' }
     $ownPath = $entry.DcuPath
-    if ((Test-Path -LiteralPath $entry.Key) -and $entry.Bpl -like '*\ArgwsBankingD.bpl') {
+    if (!$KeepPackage -and (Test-Path -LiteralPath $entry.Key) -and $entry.Bpl -like '*\ArgwsBankingD.bpl') {
         $value = (Get-Item -LiteralPath $entry.Key).GetValue($entry.Bpl)
         if ($value -eq 'ARGWS Banking') {
             Remove-ItemProperty -LiteralPath $entry.Key -Name $entry.Bpl
@@ -196,12 +198,17 @@ function Add-Registration($target,$out) {
                     Set-ItemProperty -LiteralPath $libPath -Name 'Search Path' -Value "$previous;$out"
                     $added = $true
                     $entry.Library = $libPath
+                } elseif (@($old | Where-Object { $_.DcuPath -eq $out -and $_.Library -eq $libPath }).Count) {
+                    $entry.Library = $libPath
                 }
             } else { Write-Detail "Adicione manualmente ao Search Path do projeto: $out" }
         }
         $next = @($script:registered | Where-Object { $_.Key -ne $key }) + @($entry)
         ConvertTo-Json -InputObject $next | Set-Content -LiteralPath "$manifest.tmp" -Encoding UTF8
-        foreach ($item in $old) { Remove-Registration $item }
+        foreach ($item in $old) {
+            $samePath = $item.DcuPath -eq $entry.DcuPath -and $item.Library -eq $entry.Library
+            Remove-Registration $item -KeepPackage:($item.Bpl -eq $entry.Bpl) -KeepLibrary:$samePath
+        }
         Move-Item -LiteralPath "$manifest.tmp" -Destination $manifest -Force
         $script:registered = $next
     } catch {
@@ -219,18 +226,137 @@ function Add-Registration($target,$out) {
     }
 }
 
+# Keep only the selected target's deliverables. Never recurse into user data.
+$compiled = Join-Path $PSScriptRoot 'compiled'
+$payload = @('ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsBankingR.dcp',
+             'ArgwsBanking.dcu','ArgwsJson.dcu','ArgwsAccountEditor.dcu')
+$installedFiles = $payload + @('DemoVCL.exe','compiler.txt')
+$legacyFiles = $installedFiles + @('ArgwsBankingD.dcp','ArgwsRegister.dcu',
+    'ArgwsAccountsForm.dcu','ArgwsDemoForm.dcu','TestBanking.exe','TestAccounts.exe',
+    'TestComponent.exe','TestManager.exe','DemoBanking.exe')
+
+function Test-LinkedItem($path) {
+    if (!(Test-Path -LiteralPath $path)) { return $false }
+    return [bool]((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)
+}
+
+function Get-OldOutputs($target, [switch]$IncludeCurrent) {
+    if (!(Test-Path -LiteralPath $compiled) -or (Test-LinkedItem $compiled)) { return }
+    $prefix = [regex]::Escape($target.Id)
+    $first = ($target.Key -replace '[^a-zA-Z0-9.]','_') + '_' + $target.Arch
+    foreach ($dir in Get-ChildItem -LiteralPath $compiled -Directory) {
+        if ($dir.Name -notmatch "^$prefix-[a-f0-9]{8}$" -and $dir.Name -ne $first -and
+            !($IncludeCurrent -and $dir.Name -eq $target.Id)) { continue }
+        if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        $path = $dir.FullName
+        $marker = Join-Path $path 'compiler.txt'
+        if (Test-Path -LiteralPath $marker -PathType Leaf) {
+            if ((Test-LinkedItem $marker) -or ([string](Get-Content -LiteralPath $marker -Raw)).Trim() -notmatch "^$prefix [a-f0-9]{64}$") { continue }
+        } elseif (!(Test-Path -LiteralPath "$path\ArgwsBankingD.bpl" -PathType Leaf) -or
+                  !(Test-Path -LiteralPath "$path\ArgwsBankingR.bpl" -PathType Leaf)) {
+            # A failed older installer could leave an empty folder.
+            if (@(Get-ChildItem -LiteralPath $path -Force).Count) { continue }
+        }
+        $path
+    }
+}
+
+function Remove-OldOutputs($target, [switch]$IncludeCurrent) {
+    $key = $target.Key + '\Known Packages'
+    if ($target.Arch -eq 'Win64') { $key += ' x64' }
+    foreach ($path in @(Get-OldOutputs $target -IncludeCurrent:$IncludeCurrent)) {
+        try {
+            $bpl = Join-Path $path 'ArgwsBankingD.bpl'
+            if (@($script:registered | Where-Object { $_.Bpl -eq $bpl -or $_.DcuPath -eq $path }).Count) { continue }
+            foreach ($lib in "$($target.Key)\Library\$($target.Arch)","$($target.Key)\Library") {
+                Remove-Registration ([pscustomobject]@{ Key=$key; Bpl=$bpl; Library=$lib; DcuPath=$path })
+            }
+            if ((Test-Path -LiteralPath $key) -and $null -ne (Get-Item -LiteralPath $key).GetValue($bpl)) {
+                Write-Detail "Pasta preservada por registro externo: $path"
+                continue
+            }
+            # Keep the ownership marker until all binaries are gone, including on a sharing violation.
+            $files = @(Get-ChildItem -LiteralPath $path -File -Force)
+            foreach ($file in ($files | Sort-Object { $_.Name -eq 'compiler.txt' })) {
+                if ($file.Name -notin $legacyFiles -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                Remove-Item -LiteralPath $file.FullName -Force
+            }
+            if (@(Get-ChildItem -LiteralPath $path -Force).Count -eq 0) {
+                [IO.Directory]::Delete($path)
+                Write-Detail "Pasta anterior removida: $path"
+            } else { Write-Detail "Arquivos adicionais preservados em $path" }
+        } catch {
+            Write-Detail "Aviso: limpeza pendente em $path - $($_.Exception.Message)"
+        }
+    }
+}
+
+function Publish-Output($target,$out,$from,$retain,$stamp) {
+    $parent = Split-Path $out
+    if ((Test-LinkedItem $parent) -or (Test-LinkedItem $out)) { throw "Destino redirecionado: $out" }
+    [IO.Directory]::CreateDirectory($parent) | Out-Null
+    $stage = Join-Path $parent ('.update-' + [guid]::NewGuid().ToString('N'))
+    $backup = Join-Path $stage 'previous'
+    $undoFailed = $false
+    $written = @()
+    try {
+        [IO.Directory]::CreateDirectory($backup) | Out-Null
+        foreach ($name in $retain) {
+            if (!(Test-Path -LiteralPath "$from\$name" -PathType Leaf)) { throw "Arquivo ausente: $name" }
+            Copy-Item -LiteralPath "$from\$name" -Destination $stage
+        }
+        Set-Content -LiteralPath "$stage\compiler.txt" -Value $stamp -Encoding ASCII
+        $existing = Test-Path -LiteralPath $out
+        [IO.Directory]::CreateDirectory($out) | Out-Null
+        try {
+            # Back up managed files only. A locked BPL must not destroy the previous install.
+            foreach ($name in $installedFiles) {
+                $file = Join-Path $out $name
+                if (Test-Path -LiteralPath $file) {
+                    if (Test-LinkedItem $file) { throw "Arquivo redirecionado: $file" }
+                    [IO.File]::Move($file,(Join-Path $backup $name))
+                }
+            }
+            foreach ($name in ($retain + @('compiler.txt'))) {
+                [IO.File]::Move((Join-Path $stage $name),(Join-Path $out $name))
+                $written += $name
+            }
+            if ($Action -eq 'Install') { Add-Registration $target $out }
+        } catch {
+            $original = $_
+            try {
+                foreach ($name in $written) { [IO.File]::Delete((Join-Path $out $name)) }
+                foreach ($file in Get-ChildItem -LiteralPath $backup -File -Force) {
+                    [IO.File]::Move($file.FullName,(Join-Path $out $file.Name))
+                }
+                if (!$existing) { [IO.Directory]::Delete($out) }
+            } catch {
+                $undoFailed = $true
+                throw "Recuperacao incompleta. Copia preservada em $backup. $original - $_"
+            }
+            throw $original
+        }
+    } finally {
+        if (!$undoFailed) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 if ($Action -eq 'Detect') {
     $found = @(Get-DelphiTargets)
     if ($Inventory) { Write-Inventory $found }
     $found | Format-Table -AutoSize Id,Title,Root
     exit 0
 }
+$guard = $null
 try {
+    $guard = [IO.File]::Open("$manifest.lock",[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
     Set-Content -LiteralPath $log -Value "$(Get-Date -Format s) | $Action | PowerShell $($PSVersionTable.PSVersion)" -Encoding UTF8
     $registered = @()
     if (Test-Path -LiteralPath $manifest) { $registered = @((Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json)) }
     if ($Action -eq 'Remove') {
         foreach ($item in $registered) { Remove-Registration $item }
+        $registered = @()
+        foreach ($target in Get-Editions) { Remove-OldOutputs $target -IncludeCurrent }
         Remove-Item -LiteralPath $manifest -ErrorAction SilentlyContinue
         exit 0
     }
@@ -258,11 +384,11 @@ try {
         $out = $null
         try {
             Write-Detail "=== $($target.Title) | $($target.Root) ==="
-            $label = $target.Id + '-' + [guid]::NewGuid().ToString('N').Substring(0,8)
-            $out = Join-Path $PSScriptRoot "compiled\$label"
+            $base = if ($Action -eq 'Build') { Join-Path $PSScriptRoot 'build' } else { $compiled }
+            $out = Join-Path $base $target.Id
             $compilerHash = (Get-FileHash -LiteralPath "$($target.Root)\bin\$($target.Compiler)" -Algorithm SHA256).Hash
             $stamp = "$($target.Id) $compilerHash"
-            $retain = @('ArgwsBankingD.bpl','ArgwsBankingR.bpl','ArgwsBankingR.dcp','ArgwsBanking.dcu','ArgwsJson.dcu','ArgwsAccountEditor.dcu')
+            $retain = $payload
             $work = $null
             try {
                 if ($Prebuilt) {
@@ -276,11 +402,7 @@ try {
                     $from = $work
                     if ($KeepDemo) { $retain += 'DemoVCL.exe' }
                 }
-                New-Item -ItemType Directory -Path $out | Out-Null
-                foreach ($name in $retain) {
-                    if (!(Test-Path -LiteralPath "$from\$name" -PathType Leaf)) { throw "Arquivo ausente: $name" }
-                    Copy-Item -LiteralPath "$from\$name" -Destination $out
-                }
+                Publish-Output $target $out $from $retain $stamp
             } finally {
                 if ($work) {
                     for ($retry=0; $retry -lt 4; $retry++) {
@@ -291,13 +413,14 @@ try {
                     if (Test-Path -LiteralPath $work) { Write-Detail "Aviso: arquivos temporarios em uso em $work" }
                 }
             }
-            Set-Content -LiteralPath "$out\compiler.txt" -Value $stamp -Encoding ASCII
-            if ($Action -eq 'Install') { Add-Registration $target $out }
+            if ($Action -eq 'Install') {
+                try { Remove-OldOutputs $target }
+                catch { Write-Detail "Aviso: nao foi possivel limpar as pastas antigas. $($_.Exception.Message)" }
+            }
             $completed += $target.Title
             Write-Detail "OK | $out"
         } catch {
             $failure = "$($target.Title) - $($_.Exception.Message)"
-            if ($out -and (Test-Path -LiteralPath $out)) { Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue }
             $errorsFound += $failure
             Write-Detail "ERRO | $failure | $($_.ScriptStackTrace)"
         }
@@ -305,8 +428,14 @@ try {
     if ($errorsFound.Count) { throw "$($completed.Count) de $($targets.Count) concluidas. $($errorsFound[0])" }
     Write-Result 'ok' ($completed -join ', ')
 } catch {
+    if (!$guard) { Write-Error 'Nao foi possivel obter acesso exclusivo ao instalador.' -ErrorAction Continue; exit 1 }
     Write-Detail "Falha: $($_.Exception.Message)"
     Write-Result 'error' $_.Exception.Message
     exit 1
+} finally {
+    if ($guard) {
+        $guard.Dispose()
+        Remove-Item -LiteralPath "$manifest.lock" -Force -ErrorAction SilentlyContinue
+    }
 }
 exit 0

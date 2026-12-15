@@ -36,3 +36,10 @@ Foi usado Python 3.12 em ambiente isolado e PHP 8.4 com Composer. Para reproduzi
 - [Efí Pix](https://dev.efipay.com.br/docs/api-pix/credenciais/) e [pagamento de contas](https://dev.efipay.com.br/docs/api-pagamento-de-contas/pagamentos/)
 - [PagBank Checkout](https://developer.pagbank.com.br/reference/objeto-checkout) e [boleto](https://developer.pagbank.com.br/reference/criar-pagar-pedido-com-boleto)
 - [WinHTTP e certificado do cliente](https://learn.microsoft.com/en-us/windows/win32/winhttp/iwinhttprequest-setclientcertificate)
+
+
+## Ícones do Delphi
+
+O pacote de design compila os ícones de ArgwsPalette.dcr pela unit ArgwsRegister.pas. O desenho vetorial está em scripts/palette.py. Para regenerar o DCR ao alterar os desenhos, instale Inkscape e Pillow na máquina de desenvolvimento e execute `python scripts/palette.py` na raiz. Distribua o DCR atualizado junto aos fontes. Os usuários do componente não precisam dessas ferramentas.
+
+A instalação mantém os binários em installer/compiled por alvo quando executada no clone. BuildBinary.ps1 usa installer/build, uma pasta independente, e não substitui a instalação ativa.

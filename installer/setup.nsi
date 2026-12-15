@@ -4,7 +4,7 @@ Unicode true
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !ifndef VERSION
-!define VERSION "0.6.0"
+!define VERSION "0.6.1"
 !endif
 Name "ARGWS Banking para Delphi ${VERSION}"
 !ifdef BINDIR
@@ -262,6 +262,7 @@ Section "Componente Delphi"
   File "../delphi/*.pas"
   File "../delphi/*.inc"
   File "../delphi/*.dfm"
+  File "../delphi/ArgwsPalette.dcr"
 !endif
   SetOutPath "$INSTDIR"
   File "Delphi.ps1"
@@ -298,7 +299,7 @@ retry:
 done:
 SectionEnd
 Section "Uninstall"
-  IfFileExists "$INSTDIR\registered.json" 0 clean
+  IfFileExists "$INSTDIR\Delphi.ps1" 0 clean
   nsExec::ExecToLog '${PS} "$INSTDIR\Delphi.ps1" -Action Remove'
   Pop $0
   StrCmp $0 "0" clean
@@ -315,7 +316,7 @@ clean:
   Delete "$INSTDIR\MULTIBANCO.md"
   Delete "$INSTDIR\profile.example.json"
   Delete "$INSTDIR\Uninstall.exe"
-  RMDir /r "$INSTDIR\compiled"
+  RMDir "$INSTDIR\compiled"
   Delete "$INSTDIR\delphi\Argws.Banking.pas"
   Delete "$INSTDIR\delphi\Argws.Catalog.inc"
   Delete "$INSTDIR\delphi\Argws.Examples.inc"
@@ -328,6 +329,7 @@ clean:
   Delete "$INSTDIR\delphi\ArgwsDemoForm.pas"
   Delete "$INSTDIR\delphi\ArgwsJson.pas"
   Delete "$INSTDIR\delphi\ArgwsRegister.pas"
+  Delete "$INSTDIR\delphi\ArgwsPalette.dcr"
   Delete "$INSTDIR\delphi\DemoBanking.dpr"
   Delete "$INSTDIR\delphi\DemoVCL.dpr"
   Delete "$INSTDIR\delphi\TestBanking.dpr"

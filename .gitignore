@@ -61,5 +61,6 @@ temp/
 *.tmp
 
 /installer/compiled/
+/installer/build/
 /installer/registered.json*
 /installer/result.ini

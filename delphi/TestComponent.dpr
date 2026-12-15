@@ -1,6 +1,6 @@
 program TestComponent;
 {$APPTYPE CONSOLE}
-uses SysUtils, Classes, ArgwsBanking, ArgwsJson;
+uses SysUtils, Classes, ArgwsBanking, ArgwsJson {$IFDEF MSWINDOWS}, Windows{$ENDIF};
 type
   TObserver = class
     Started,Completed,Failed:Integer;
@@ -16,6 +16,37 @@ procedure TObserver.ErrorOp(Sender:TObject; const Operation,ErrorText:string; St
 begin Inc(Failed); end;
 procedure Require(Ok:Boolean; const Msg:string);
 begin if not Ok then raise Exception.Create(Msg); end;
+{$IFDEF MSWINDOWS}
+procedure TestPalette;
+var PackageHandle:HMODULE;
+  procedure CheckIcon(const ResourceName:string; ResourceType:PChar);
+  var Resource:HRSRC;
+  begin
+    Resource:=FindResource(PackageHandle,PChar(ResourceName),ResourceType);
+    Require(Resource<>0,'Icone ausente: '+ResourceName);
+    Require(SizeofResource(PackageHandle,Resource)>0,'Icone vazio: '+ResourceName);
+  end;
+  procedure CheckComponent(const Name:string);
+  begin
+    CheckIcon(Name,RT_BITMAP);
+    CheckIcon(Name+'16',RT_BITMAP);
+    CheckIcon(Name+'32',RT_BITMAP);
+    CheckIcon(Name+'_PNG',RT_RCDATA);
+    CheckIcon(Name+'16_PNG',RT_RCDATA);
+    CheckIcon(Name+'32_PNG',RT_RCDATA);
+    CheckIcon(Name+'128_PNG',RT_RCDATA);
+  end;
+begin
+  PackageHandle:=LoadLibraryEx(PChar(ExtractFilePath(ParamStr(0))+'ArgwsBankingD.bpl'),0,LOAD_LIBRARY_AS_DATAFILE);
+  Require(PackageHandle<>0,'Erro ao ler os recursos de ArgwsBankingD.bpl');
+  try
+    CheckComponent(UpperCase(TArgwsBanking.ClassName));
+    CheckComponent(UpperCase(TArgwsBankingManager.ClassName));
+    Writeln('Icones da paleta OK');
+  finally FreeLibrary(PackageHandle); end;
+end;
+{$ENDIF}
+
 procedure TestStatic;
 var Pix:TArgwsPixLocal; Code:string;
 begin
@@ -32,6 +63,9 @@ begin
 end;
 var B:TArgwsBanking; O:TObserver; J:TBankNode; S:string;
 begin
+  {$IFDEF MSWINDOWS}
+  if SameText(ParamStr(1),'/palette') then TestPalette;
+  {$ENDIF}
   TestStatic;
   B:=TArgwsBanking.Create(nil);
   B.PixRecebidos('{"inicio":"2026-01-01T00:00:00Z","fim":"2026-01-02T00:00:00Z","txid":"PEDIDO123"}');
