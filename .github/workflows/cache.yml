@@ -1,0 +1,32 @@
+name: Limpar caches do ARGWS-Banking
+on:
+  schedule:
+    - cron: '27 5 * * 1'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['ARGWS-Banking | Homologar e publicar']
+    types: [completed]
+    branches: [develop, main]
+permissions:
+  actions: write
+  contents: read
+concurrency: argws-banking-cache
+jobs:
+  cleanup:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remover somente caches antigos da SDK e manter os dois mais recentes por branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for branch in develop main; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/$branch&key=argws-banking-&sort=last_accessed_at&direction=desc&per_page=100" \
+              --jq '.actions_caches[] | select(.key | startswith("argws-banking-")) | [.id,.last_accessed_at] | @tsv' > "$RUNNER_TEMP/caches"
+            tail -n +3 "$RUNNER_TEMP/caches" | while read -r id used; do
+              if [[ "$id" =~ ^[0-9]+$ ]] && (( $(date -d "$used" +%s) < $(date -d '7 days ago' +%s) )); then
+                gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+              fi
+            done
+          done
