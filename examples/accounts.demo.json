@@ -1,0 +1,11 @@
+{
+  "accounts": [
+    {"id":"asaas-matriz", "enabled":true, "routes":{"pix":"asaas_cobrar","boleto":"asaas_cobrar","credito":"asaas_cobrar"}},
+    {"id":"asaas-filial", "enabled":true, "routes":{"pix":"asaas_cobrar","boleto":"asaas_cobrar","credito":"asaas_cobrar"}},
+    {"id":"inter-01", "enabled":true, "routes":{"pix":"cobrar_pix","boleto":"inter_boleto"}},
+    {"id":"pagbank-01", "enabled":true, "routes":{"credito":"cobrar_credito","debito":"cobrar_debito","boleto":"emitir_boleto"}},
+    {"id":"cora-01", "enabled":false, "routes":{"boleto":"cora_boleto"}},
+    {"id":"mp-01", "enabled":true, "routes":{"checkout":"mercado_pago_checkout"}}
+  ],
+  "defaults":{"pix":"asaas-matriz","boleto":"inter-01","credito":"asaas-filial","debito":"pagbank-01","checkout":"mp-01"}
+}

@@ -45,6 +45,25 @@ type
     property Timeout: Integer read FTimeout write FTimeout default 30000;
   end;
 
+  TArgwsBankingManager = class(TComponent)
+  private
+    FAccounts, FDefaults, FPins: TStringList;
+    FMode, FDirectory: string;
+    function IndexOfAccount(const Id:string):Integer;
+    function SelectAccount(const Channel, Id:string):Integer;
+    procedure Pin(const Key, Target:string);
+    procedure SetDirectory(const Value:string);
+  public
+    constructor Create(AOwner:TComponent); override;
+    destructor Destroy; override;
+    procedure RegisterAccount(const Id,RoutesJSON:string; const ConfigJSON:string=''; Enabled:Boolean=True);
+    procedure SetEnabled(const Id:string; Enabled:Boolean);
+    procedure SetDefault(const Channel,Id:string);
+    function Accounts:string;
+    function Charge(const Channel,DataJSON,Key:string; const Account:string=''):string;
+    property RouteDirectory:string read FDirectory write SetDirectory;
+  end;
+
 implementation
 
 uses StrUtils, DateUtils {$IFDEF MSWINDOWS}, Windows, ActiveX, ComObj, Variants{$ENDIF};
@@ -638,4 +657,5 @@ begin
 end;
 
 {$I Argws.Operations.inc}
+{$I Argws.Manager.inc}
 end.

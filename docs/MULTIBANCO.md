@@ -2,6 +2,70 @@
 
 Crie uma instância por empresa, conta, provedor e ambiente. Dê a cada combinação um identificador profile e um diretório exclusivos. Para mudar de banco use outra instância. Preserve a chave de cada tentativa e concilie o resultado na mesma conta. Uma resposta incerta nunca deve disparar automaticamente nova cobrança em outro provedor.
 
+## Várias contas na mesma aplicação
+
+O componente TArgwsBankingManager e a classe BankingManager das SDKs PHP e Python mantêm várias contas da mesma instituição ou de instituições diferentes. Para usar uma conta isolada continue usando TArgwsBanking ou Banking. A escolha do meio resolve uma operação permitida para aquela conta. Os campos do pedido são os do método correspondente em [OPERACOES.md](OPERACOES.md).
+
+| Meio | Operações aceitas |
+|---|---|
+| pix | cobrar_pix, cobrar_pix_vencimento, asaas_cobrar |
+| boleto | emitir_boleto, link_boleto, emitir_boleto_bancario, asaas_cobrar, inter_boleto, cora_boleto |
+| credito | cobrar_credito, asaas_cobrar |
+| debito | cobrar_debito |
+| checkout | mercado_pago_checkout, checkout |
+
+O canal checkout pode apresentar vários meios no provedor. Para exigir somente um meio, configure uma operação específica que o provedor suporte. No Asaas, charge preenche meio de acordo com a rota e rejeita valores divergentes.
+
+A chamada pode informar a conta explicitamente. Se ela for omitida, vale a padrão do meio. Sem padrão, somente uma conta elegível pode ser escolhida automaticamente. Se a padrão estiver desativada, o gerenciador interrompe a cobrança. A resposta traz conta, meio e operacao. Guarde essas informações e o ID devolvido pelo provedor no título do ERP.
+
+### Demonstração
+
+No Delphi, instale o componente da paleta ARGWS e abra TArgwsBankingManager com dois cliques. No DemoVCL, clique em Gerenciar contas. Cadastre outra conta, escolha o meio, defina uma padrão e compare com a simulação na selecionada. As contas de teste ficam na memória somente durante a sessão. No PHP execute `php examples/php/contas.php`. Em Python execute `python examples/contas.py`. Ambos usam [o mesmo modelo com seis contas](../examples/accounts.demo.json).
+
+### Integração real por empresa
+
+Mantenha o cadastro e as permissões no ERP. Ao criar um gerenciador, carregue os perfis autorizados, as rotas e as contas padrão dessa empresa a partir do banco de dados. Salve alterações de ativação e de padrão no ERP e atualize os gerenciadores em uso. A SDK não persiste as credenciais nem o cadastro. Os exemplos a seguir pressupõem duas configurações já carregadas, cada uma com profile igual ao ID da conta, e uma pasta de roteamento existente e exclusiva da empresa.
+
+```pascal
+Gestor := TArgwsBankingManager.Create(nil);
+try
+  Gestor.RouteDirectory := PastaRotas;
+  Gestor.RegisterAccount('asaas-matriz', '{"pix":"asaas_cobrar","credito":"asaas_cobrar"}', PerfilMatrizJSON);
+  Gestor.RegisterAccount('asaas-filial', '{"pix":"asaas_cobrar","boleto":"asaas_cobrar"}', PerfilFilialJSON);
+  Gestor.SetDefault('pix','asaas-matriz');
+  Gestor.SetEnabled('asaas-filial', True);
+  Resposta := Gestor.Charge('pix', DadosJSON, ChaveDoPedido, 'asaas-filial');
+finally
+  Gestor.Free;
+end;
+```
+
+```php
+$gestor = new Argws\Banking\BankingManager($pastaRotas);
+$gestor->register('asaas-matriz', ['pix'=>'asaas_cobrar','credito'=>'asaas_cobrar'], $matriz);
+$gestor->register('asaas-filial', ['pix'=>'asaas_cobrar','boleto'=>'asaas_cobrar'], $filial);
+$gestor->setDefault('pix','asaas-matriz');
+$gestor->setEnabled('asaas-filial',true);
+$resposta = $gestor->charge('pix',$dados,$chaveDoPedido,'asaas-filial');
+```
+
+```python
+from argws_banking import BankingManager
+with BankingManager(pasta_rotas) as gestor:
+    gestor.register("asaas-matriz", {"pix":"asaas_cobrar","credito":"asaas_cobrar"}, matriz)
+    gestor.register("asaas-filial", {"pix":"asaas_cobrar","boleto":"asaas_cobrar"}, filial)
+    gestor.set_default("pix", "asaas-matriz")
+    gestor.set_enabled("asaas-filial", True)
+    resposta = gestor.charge("pix", dados, chave_do_pedido, "asaas-filial")
+```
+
+### Repetição e concorrência
+
+- Separe instâncias por ambiente e empresa. Use IDs únicos, estáveis e nunca reaproveitados em outra conta. Um perfil pode atender vários meios. Para operar mais de uma conta no mesmo banco, carregue as credenciais e o seletor da conta correspondente em cada perfil.
+- No ERP persista a conta, o meio, a operação, o pedido e a chave antes de enviar. Os três gerenciadores usam arquivos .route para impedir que a mesma chave mude de conta, meio ou operação no mesmo diretório e ambiente. Em demonstração esse vínculo fica em memória. A reserva também permanece em caso de falha. Concilie antes de tentar novamente.
+- O registro de respostas de cada linguagem é independente. Não repita o mesmo pagamento em outra SDK ou em outro host. Em múltiplos servidores, imponha unicidade transacional e exclusão mútua no banco do ERP. Não apague o histórico ao desativar uma conta.
+- Em Delphi use um gerenciador por thread e execute as operações de rede fora da interface. Em PHP use um por requisição ou tarefa. As chamadas são síncronas. Desativar uma conta bloqueia novas escolhas e preserva operações já enviadas.
+
 ## Cobertura técnica da versão 0.4
 
 | Perfil | Operações iniciais | Configuração |

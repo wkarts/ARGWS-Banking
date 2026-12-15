@@ -19,10 +19,12 @@ type
     RunButton: TButton;
     ResetButton: TButton;
     CopyButton: TButton;
+    AccountsButton:TButton;
     Feedback: TLabel;
     KeyLabel: TLabel;
     KeyBox: TEdit;
     Bank: TArgwsBanking;
+    procedure AccountsClick(Sender:TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure ProviderChange(Sender: TObject);
@@ -40,6 +42,7 @@ type
   end;
 
 implementation
+uses ArgwsAccountsForm;
 {$R *.dfm}
 {$I Argws.Examples.inc}
 
@@ -74,6 +77,13 @@ begin
   else if K='mercado_pago' then Result:='Mercado Pago'
   else if K='inter_cobranca' then Result:='Inter | Boleto'
   else if K='cora' then Result:='Cora';
+end;
+
+procedure TBankingDemo.AccountsClick(Sender:TObject);
+var Demo:TAccountsDemo;
+begin
+  Demo:=TAccountsDemo.Create(nil);
+  try Demo.ShowModal; finally Demo.Free; end;
 end;
 
 procedure TBankingDemo.FormCreate(Sender:TObject);

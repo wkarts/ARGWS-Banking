@@ -5,6 +5,7 @@ requires rtl, vcl, designide;
 contains
   ArgwsJson in 'ArgwsJson.pas',
   ArgwsBanking in 'ArgwsBanking.pas',
+  ArgwsAccountsForm in 'ArgwsAccountsForm.pas',
   ArgwsDemoForm in 'ArgwsDemoForm.pas',
   ArgwsRegister in 'ArgwsRegister.pas';
 end.

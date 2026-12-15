@@ -329,6 +329,10 @@ clean:
   Delete "$INSTDIR\delphi\DemoVCL.dpr"
   Delete "$INSTDIR\delphi\TestBanking.dpr"
   Delete "$INSTDIR\delphi\TestComponent.dpr"
+  Delete "$INSTDIR\delphi\ArgwsAccountsForm.pas"
+  Delete "$INSTDIR\delphi\ArgwsAccountsForm.dfm"
+  Delete "$INSTDIR\delphi\TestManager.dpr"
+  Delete "$INSTDIR\delphi\Argws.Manager.inc"
   RMDir "$INSTDIR\delphi"
   RMDir "$INSTDIR"
 SectionEnd

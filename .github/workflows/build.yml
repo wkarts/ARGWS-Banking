@@ -59,6 +59,10 @@ jobs:
           ../build/TestBanking
           fpc -Mdelphi -B -gh -FU../build -FE../build TestComponent.dpr
           ../build/TestComponent
+          fpc -Mdelphi -B -gh -FU../build -FE../build TestManager.dpr
+          ../build/TestManager
+          fpc -Mdelphiunicode -B -gh -FU../build -FE../build TestBanking.dpr
+          ../build/TestBanking
           fpc -Mdelphi -B -FU../build -FE../build DemoBanking.dpr
           ../build/DemoBanking
       - name: Compilar instalador Windows e empacotar

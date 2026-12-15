@@ -181,3 +181,5 @@ class Banking(Operations):
             seen.add(cursor)
             params["cursor"] = cursor
         raise BankingError("LIMITE_DE_PAGINAS")
+
+from .manager import BankingManager

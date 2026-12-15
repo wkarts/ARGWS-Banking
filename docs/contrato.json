@@ -85,6 +85,32 @@
           "oauth": "https://cdpj.partners.bancointer.com.br/oauth/v2/token"
         }
       }
+    },
+    "channels": {
+      "pix": [
+        "cobrar_pix",
+        "cobrar_pix_vencimento",
+        "asaas_cobrar"
+      ],
+      "boleto": [
+        "emitir_boleto",
+        "link_boleto",
+        "emitir_boleto_bancario",
+        "asaas_cobrar",
+        "inter_boleto",
+        "cora_boleto"
+      ],
+      "credito": [
+        "cobrar_credito",
+        "asaas_cobrar"
+      ],
+      "debito": [
+        "cobrar_debito"
+      ],
+      "checkout": [
+        "checkout",
+        "mercado_pago_checkout"
+      ]
     }
   },
   "bancos": {

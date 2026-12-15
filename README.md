@@ -16,6 +16,10 @@ Baixe a [última versão estável](https://github.com/wkarts/ARGWS-Banking/relea
 
 O construtor sem configuração ativa a demonstração local. Os valores e endereços retornados nessa modalidade são fictícios. As 81 operações incluem consultas, cobranças, controle de autorização e cancelamentos. A disponibilidade real varia por banco, credenciamento e produto. As APIs dos parceiros exigem internet e credenciais. A simulação funciona offline depois da instalação.
 
+## Multicontas
+
+Cadastre várias contas por banco com TArgwsBankingManager no Delphi e BankingManager no PHP ou Python. Escolha uma conta por cobrança ou uma padrão para Pix, boleto, crédito, débito e checkout. O [guia de integração](docs/MULTIBANCO.md) mostra as três linguagens. Para testar, abra **Gerenciar contas** no DemoVCL ou execute `php examples/php/contas.php` ou `python examples/contas.py`.
+
 ## Um projeto, três distribuições
 
 A pasta `contract/` define os métodos, campos, rotas, exemplos e corpos HTTP comuns. A ferramenta de manutenção gera uma cópia local desses dados em cada pacote. O Delphi compila sua cópia no executável. PHP e Python incluem seu próprio catálogo no pacote. A atualização é feita ao instalar uma nova versão de cada biblioteca. Não há download de código durante a execução.

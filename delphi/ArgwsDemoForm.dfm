@@ -158,6 +158,16 @@ object BankingDemo: TBankingDemo
     TabOrder = 7
     OnClick = OpChange
   end
+  object AccountsButton: TButton
+    Left = 438
+    Top = 506
+    Width = 194
+    Height = 34
+    Anchors = [akLeft, akBottom]
+    Caption = 'Gerenciar contas'
+    TabOrder = 9
+    OnClick = AccountsClick
+  end
   object CopyButton: TButton
     Left = 648
     Top = 506

@@ -132,6 +132,7 @@ function Invoke-DelphiBuild($target, $outDir) {
         $env:BDS = $root
         $env:PATH = "$root\bin;$previousPath"
         $projects = [ordered]@{
+            'TestManager.dpr'='TestManager.exe'
             'TestBanking.dpr'='TestBanking.exe'; 'TestComponent.dpr'='TestComponent.exe'
             'ArgwsBankingR.dpk'='ArgwsBankingR.bpl'; 'ArgwsBankingD.dpk'='ArgwsBankingD.bpl'
             'DemoVCL.dpr'='DemoVCL.exe'; 'DemoBanking.dpr'='DemoBanking.exe'
